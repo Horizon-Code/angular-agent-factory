@@ -5,4 +5,4 @@
 import tseslint from 'typescript-eslint';
 import { domainPurity } from './.factory/sensors/eslint-domain.mjs';
 
-export default [...domainPurity({ parser: tseslint.parser })];
+export default [...domainPurity({ parser: tseslint.parser, root: import.meta.dirname })];

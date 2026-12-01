@@ -3,4 +3,4 @@ import tseslint from 'typescript-eslint';
 // The sandbox links the factory's sensors as a file dependency instead.
 import { domainPurity } from '@factory/sensors/eslint-domain';
 
-export default [...domainPurity({ parser: tseslint.parser })];
+export default [...domainPurity({ parser: tseslint.parser, root: import.meta.dirname })];

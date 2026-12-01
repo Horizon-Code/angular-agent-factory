@@ -11,12 +11,16 @@ Only the **business's** rules: types, validations, calculations. "A limit order 
 Enforced by `.factory/sensors/eslint-domain.mjs` on the paths in `factory.domain.json`, in the stop hook and in CI:
 
 - `@angular/*`, `rxjs`, `@ngrx/*`;
-- browser APIs: `window`, `document`, `localStorage`, `sessionStorage`, `fetch`, `navigator`, `location`, `history`, `XMLHttpRequest`, `indexedDB`, `WebSocket` (also through `globalThis.` or `self.`);
-- any npm package not on the project's **closed, approved list** (`allowedImports`), e.g. one decimal library for money.
+- browser APIs: `window`, `document`, `localStorage`, `sessionStorage`, `fetch`, `navigator`, `location`, `history`, `XMLHttpRequest`, `indexedDB`, `WebSocket`, `Request`/`Response`/`Headers`, and the handles that lead to them (`globalThis`, `self`, `top`, `parent`, `frames`, `eval`);
+- any npm package not on the project's **closed, approved list** (`allowedImports`), e.g. one decimal library for money;
+- dynamic imports with a computed name, `import x = require(...)`, `typeof import(...)` of a forbidden module, and paths into `node_modules`;
+- `eslint-disable` comments (inline configuration is off for the domain).
 
 Which in-repo libraries the domain may import is Sheriff's job (universal rule 2: domain → domain only).
 
 ## Rules that depend on time
+
+_This part is a convention, not enforced by the lint: `new Date()`, `Date.now()` and `Math.random()` are not flagged. The reviewer checks it._
 
 A pure function cannot read the clock, or its tests depend on when they run. The pattern:
 

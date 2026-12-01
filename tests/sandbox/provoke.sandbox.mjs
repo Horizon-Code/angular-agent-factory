@@ -67,3 +67,29 @@ test('a framework import or a browser API in the domain breaks the lint and the 
     assert.match(res.stderr, message);
   }
 });
+
+test('the domain lint has no known way around it', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const dir = sandboxCopy();
+  const probe = [
+    "import ng = require('@angular/core');",
+    'export const a = import(`@angular/core`);',
+    'export const b = require(`rxjs`);',
+    "const mod = 'rx' + 'js'; export const c = import(mod);",
+    "export type D = typeof import('@ngrx/signals');",
+    "import * as e from '../../../../../node_modules/@angular/core';",
+    'const g = globalThis; export const f = g.localStorage;',
+    'export const h = top?.localStorage;',
+    'export const i = frames.length + parent.length;',
+    "export const j = (0, eval)('this');",
+    'export const k = Request;',
+    '// eslint-disable-next-line',
+    "export const l = localStorage.getItem('x');",
+    'export const keep = [ng, e];',
+  ];
+  writeFileSync(join(dir, 'libs/alpha/domain/src/lib/probe.ts'), probe.join('\n') + '\n');
+  const res = spawnSync('npx', ['--no', '--', 'eslint', '--format', 'json', 'libs/alpha/domain/src/lib/probe.ts'], { cwd: dir, encoding: 'utf8' });
+  const [report] = JSON.parse(res.stdout);
+  const lines = new Set(report.messages.map((m) => m.line));
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]) assert.ok(lines.has(n), `line ${n} (${probe[n - 1]}) should be an error`);
+});
