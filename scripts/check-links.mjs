@@ -2,8 +2,9 @@
 // Checks relative links in Markdown files: every [text](path) and [text](path#anchor)
 // that points inside the repository must resolve to an existing file or folder.
 // External links (http, https, mailto) are not fetched: they make CI flaky and
-// are reviewed by hand. Usage: node scripts/check-links.mjs [root]
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+// are reviewed by hand. Reference-style links and #anchors are not checked.
+// Usage: node scripts/check-links.mjs [root]
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -43,10 +44,14 @@ export function brokenLinks(root) {
   for (const file of markdownFiles(root)) {
     for (const target of linkTargets(readFileSync(file, 'utf8'))) {
       if (isExternal(target) || target.startsWith('#')) continue;
-      const path = decodeURIComponent(target.split('#')[0]);
+      let path = target.split('#')[0];
+      try {
+        path = decodeURIComponent(path);
+      } catch {
+        /* a stray % : check the raw path */
+      }
       const resolved = path.startsWith('/') ? join(root, path) : resolve(dirname(file), path);
       if (!existsSync(resolved)) broken.push({ file: relative(root, file), target });
-      else statSync(resolved);
     }
   }
   return broken;

@@ -54,6 +54,7 @@ echo "== Scenario 1: fresh workspace"
 new_workspace fresh
 run_install fresh
 for agent in spec-writer implementer reviewer tester; do expect_file fresh ".claude/agents/$agent.md"; done
+# With degit the factory itself is .factory/; these confirm the layout the agents point to.
 for f in AGENTS.md WORKFLOW.md knowledge/angular/state.md templates/spec.md templates/pull-request.md; do
   expect_file fresh ".factory/$f"
 done
@@ -83,7 +84,9 @@ JSON
 printf '%s\n' "// project-owned sheriff config" "export const config = { depRules: {} };" >"$WORK/existing/sheriff.config.ts"
 sheriff_before="$(sha256sum "$WORK/existing/sheriff.config.ts")"
 run_install existing
+existing_once="$(tree_hash existing)"
 run_install existing
+if [ "$existing_once" = "$(tree_hash existing)" ]; then pass "existing: second run changed nothing"; else fail "existing: second run changed files"; fi
 if json_has "$WORK/existing/.mcp.json" 'd.mcpServers["own-server"].command === "own-mcp" && d.mcpServers["angular-cli"]'; then
   pass "existing: .mcp.json keeps own-server and gains angular-cli"
 else
