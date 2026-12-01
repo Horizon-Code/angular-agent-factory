@@ -136,7 +136,7 @@ export function domainPurity({ parser, root = process.cwd(), declaration = readD
         // An ambient declaration would hide a browser global from no-restricted-globals.
         'no-restricted-syntax': [
           'error',
-          { selector: 'VariableDeclaration[declare=true]', message: 'Ambient declarations are not allowed in the domain: they can hide browser globals.' },
+          { selector: '[declare=true]', message: 'Ambient declarations are not allowed in the domain: they can hide browser globals.' },
           { selector: 'TSDeclareFunction', message: 'Ambient declarations are not allowed in the domain: they can hide browser globals.' },
           { selector: 'TSModuleDeclaration[kind="global"]', message: 'Global augmentations are not allowed in the domain.' },
         ],

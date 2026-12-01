@@ -98,6 +98,16 @@
       "append": "import { round } from 'lodash-es';\nexport const provoked = round;",
       "sensor": "npm run --silent lint",
       "expect": "line-total\\.ts[\\s\\S]*'lodash-es' is not on the domain's approved list"
+    },
+    {
+      "id": "domain-hides-global-with-declare",
+      "universal": "domain-has-no-framework",
+      "rule": "The domain cannot hide a browser global behind an ambient declaration",
+      "origin": "factory \u00b7 universal 2",
+      "file": "libs/beta/domain/src/lib/limit.ts",
+      "append": "declare namespace localStorage { const getItem: (k: string) => string }\nexport const provoked = localStorage.getItem('limit');",
+      "sensor": "npm run --silent lint",
+      "expect": "limit\\.ts[\\s\\S]*Ambient declarations are not allowed"
     }
   ]
 }

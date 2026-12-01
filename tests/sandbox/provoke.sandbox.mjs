@@ -89,10 +89,13 @@ test('the domain lint has no known way around it', async () => {
     'declare const window: { document: unknown };',
     'export const m = window.document;',
     "export const n = Function('return this')();",
+    'declare namespace sessionStorage { const getItem: (k: string) => string }',
+    'declare class document {}',
+    'declare enum fetch { A }',
   ];
   writeFileSync(join(dir, 'libs/alpha/domain/src/lib/probe.ts'), probe.join('\n') + '\n');
   const res = spawnSync('npx', ['--no', '--', 'eslint', '--format', 'json', 'libs/alpha/domain/src/lib/probe.ts'], { cwd: dir, encoding: 'utf8' });
   const [report] = JSON.parse(res.stdout);
   const lines = new Set(report.messages.map((m) => m.line));
-  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17]) assert.ok(lines.has(n), `line ${n} (${probe[n - 1]}) should be an error`);
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 18, 19, 20]) assert.ok(lines.has(n), `line ${n} (${probe[n - 1]}) should be an error`);
 });
