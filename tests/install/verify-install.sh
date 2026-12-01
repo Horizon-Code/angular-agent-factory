@@ -64,6 +64,9 @@ expect_file fresh factory.checks.json
 expect_file fresh sheriff.config.ts
 expect_file fresh factory.provocations.json
 expect_file fresh .factory/sensors/provoke.mjs
+expect_file fresh .factory/sensors/eslint-domain.mjs
+expect_file fresh factory.domain.json
+expect_file fresh eslint.config.mjs
 if json_has "$WORK/fresh/.claude/settings.json" '["SessionStart","Stop","SubagentStop","PreToolUse"].every(e => d.hooks[e].some(g => g.hooks.some(h => h.command.includes(".factory/hooks/"))))'; then
   pass "fresh: settings.json has the stop hook and the guard"
 else
@@ -97,6 +100,7 @@ JSON
 cat >"$WORK/existing/.claude/settings.json" <<'JSON'
 { "hooks": { "PostToolUse": [ { "matcher": "Edit", "hooks": [ { "type": "command", "command": "own-formatter" } ] } ] } }
 JSON
+printf '%s\n' "export default [];" >"$WORK/existing/eslint.config.js"
 printf '%s\n' "// project-owned sheriff config" "export const config = { depRules: {} };" >"$WORK/existing/sheriff.config.ts"
 sheriff_before="$(sha256sum "$WORK/existing/sheriff.config.ts")"
 echo '{ "checks": [ { "name": "Own", "command": "npm run own" } ] }' >"$WORK/existing/factory.checks.json"
@@ -119,6 +123,11 @@ if [ "$checks_before" = "$(sha256sum "$WORK/existing/factory.checks.json")" ]; t
   pass "existing: factory.checks.json untouched"
 else
   fail "existing: factory.checks.json was modified"
+fi
+if [ ! -e "$WORK/existing/eslint.config.mjs" ]; then
+  pass "existing: no second ESLint config next to the project's own"
+else
+  fail "existing: created eslint.config.mjs although eslint.config.js existed"
 fi
 if [ "$sheriff_before" = "$(sha256sum "$WORK/existing/sheriff.config.ts")" ]; then
   pass "existing: sheriff.config.ts untouched"

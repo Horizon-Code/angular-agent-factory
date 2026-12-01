@@ -68,6 +68,36 @@
       "append": "import * as dev from '../dev/main.dev';\nexport const provoked = dev;",
       "sensor": "npm run --silent lint:arch",
       "expect": "projects/alpha-shell/src/app/app\\.ts[\\s\\S]*from tag runtime:prod to tags [^\\n]*runtime:dev"
+    },
+    {
+      "id": "domain-imports-angular",
+      "universal": "domain-is-pure",
+      "rule": "The domain does not import Angular, RxJS or NgRx",
+      "origin": "factory \u00b7 universal 2",
+      "file": "libs/alpha/domain/src/lib/line-total.ts",
+      "append": "import { signal } from '@angular/core';\nexport const provoked = signal(0);",
+      "sensor": "npm run --silent lint",
+      "expect": "line-total\\.ts[\\s\\S]*'@angular/core' is a framework import"
+    },
+    {
+      "id": "domain-uses-local-storage",
+      "universal": "domain-is-pure",
+      "rule": "The domain does not use browser APIs",
+      "origin": "factory \u00b7 universal 2",
+      "file": "libs/beta/domain/src/lib/limit.ts",
+      "append": "export const provoked = localStorage.getItem('limit');",
+      "sensor": "npm run --silent lint",
+      "expect": "limit\\.ts[\\s\\S]*'localStorage' is a browser API"
+    },
+    {
+      "id": "domain-imports-unapproved-package",
+      "universal": "domain-is-pure",
+      "rule": "The domain imports only approved packages",
+      "origin": "factory \u00b7 universal 2",
+      "file": "libs/alpha/domain/src/lib/line-total.ts",
+      "append": "import { round } from 'lodash-es';\nexport const provoked = round;",
+      "sensor": "npm run --silent lint",
+      "expect": "'lodash-es' is not on the domain's approved list"
     }
   ]
 }

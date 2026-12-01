@@ -1,0 +1,21 @@
+{
+  "$comment": "Checks the factory stop hook runs when an agent says it is done.",
+  "checks": [
+    {
+      "name": "Lint (domain purity)",
+      "command": "npm run --silent lint"
+    },
+    {
+      "name": "Architecture (Sheriff)",
+      "command": "npm run --silent lint:arch"
+    },
+    {
+      "name": "Type-check",
+      "command": "npm run --silent typecheck"
+    }
+  ],
+  "sensorLog": "docs/sensor-log.md",
+  "protectedPaths": [
+    "sheriff.config.ts"
+  ]
+}

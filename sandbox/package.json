@@ -5,7 +5,8 @@
   "description": "Not a product: a minimal workspace to run the factory's sensors against.",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint:arch": "sheriff verify"
+    "lint:arch": "sheriff verify",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@angular/common": "22.3.0",
@@ -17,7 +18,10 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
+    "@factory/sensors": "file:../sensors",
     "@softarc/sheriff-core": "^0.20.1",
-    "typescript": "~6.0.2"
+    "eslint": "^10.16.0",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.74.0"
   }
 }

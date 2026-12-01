@@ -1,0 +1,5 @@
+{
+  "$comment": "Domain purity (factory universal rule 2). domainPaths: where the business rules live. allowedImports: the closed list of packages and workspace aliases the domain may import; everything else (Angular, RxJS, NgRx, other npm packages, browser APIs) is a lint error.",
+  "domainPaths": ["libs/*/domain/src/**/*.ts"],
+  "allowedImports": ["@sandbox/*-domain"]
+}

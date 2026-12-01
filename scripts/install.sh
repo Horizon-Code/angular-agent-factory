@@ -28,7 +28,7 @@ else
   echo "node not found: factory hooks and factory.checks.json were not installed." >&2
 fi
 # Architecture table (Sheriff) and its provoked violations: templates, never overwritten.
-for f in sheriff.config.ts factory.provocations.json; do
+for f in sheriff.config.ts factory.provocations.json factory.domain.json; do
   if [ -e "$DEST/$f" ]; then
     echo "$f already exists; left unchanged."
   else
@@ -40,6 +40,14 @@ if [ -f "$DEST/package.json" ] && ! grep -q '"@softarc/sheriff-core"' "$DEST/pac
   echo "To declare: npm i -D @softarc/sheriff-core and a \"lint:arch\": \"sheriff verify\" script in package.json."
 fi
 echo "Add to your CI: node .factory/sensors/provoke.mjs (provoked violations against your real configuration)."
+
+# Domain purity lint: an ESLint config only if the workspace has none.
+if ls "$DEST"/eslint.config.* >/dev/null 2>&1 || ls "$DEST"/.eslintrc* >/dev/null 2>&1; then
+  echo "ESLint config found; add the domain-purity block yourself: import { domainPurity } from './.factory/sensors/eslint-domain.mjs' (see .factory/templates/eslint.config.mjs)."
+else
+  cp "$SRC/templates/eslint.config.mjs" "$DEST/eslint.config.mjs"
+  echo "Created eslint.config.mjs with the domain-purity lint. To declare: npm i -D eslint typescript-eslint, and a \"lint\": \"eslint .\" script."
+fi
 
 # The hooks' runtime state (attempt counter, block, evidence) stays out of git.
 if ! grep -qxF '.factory/state/' "$DEST/.gitignore" 2>/dev/null; then
