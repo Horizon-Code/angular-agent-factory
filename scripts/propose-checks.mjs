@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+// Writes an initial factory.checks.json from the workspace's package.json
+// scripts (lint, architecture, fast tests). Never overwrites an existing file.
+// Usage: node propose-checks.mjs <workspace>
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// Fast checks worth running every time an agent says it is done. Full test
+// suites, builds and E2E belong in CI, not in the stop hook.
+const CANDIDATES = [
+  { re: /^lint(:.*)?$/, label: (s) => (s === 'lint' ? 'Lint' : `Lint (${s.slice(5)})`) },
+  { re: /^(typecheck|type-check|tsc)$/, label: () => 'Type-check' },
+  { re: /^test:(domain|unit|fast)$/, label: (s) => `Tests (${s.slice(5)})` },
+];
+
+/** Returns the proposed checks for a package.json object. */
+export function proposeChecks(pkg) {
+  const scripts = Object.keys(pkg?.scripts ?? {});
+  const checks = [];
+  for (const { re, label } of CANDIDATES) {
+    for (const name of scripts.filter((s) => re.test(s)).sort()) checks.push({ name: label(name), command: `npm run --silent ${name}` });
+  }
+  return checks;
+}
+
+if (process.argv[1]?.endsWith('propose-checks.mjs')) {
+  const workspace = process.argv[2] ?? process.cwd();
+  const file = join(workspace, 'factory.checks.json');
+  if (existsSync(file)) {
+    console.log('factory.checks.json already exists; left unchanged.');
+    process.exit(0);
+  }
+  let pkg = {};
+  try {
+    pkg = JSON.parse(readFileSync(join(workspace, 'package.json'), 'utf8'));
+  } catch {
+    /* no package.json: empty proposal */
+  }
+  const checks = proposeChecks(pkg);
+  const doc = {
+    $comment:
+      'Checks the factory stop hook runs when an agent says it is done. Keep them fast (lint, architecture, unit tests of the domain). The project owns this list.',
+    checks,
+    sensorLog: 'docs/sensor-log.md',
+    timeoutSeconds: 300,
+  };
+  writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+  if (checks.length === 0) {
+    console.log('WARNING: created factory.checks.json with NO checks: package.json has no lint, typecheck or fast test script. The stop hook will check nothing until you declare some.');
+  } else {
+    console.log(`Created factory.checks.json with ${checks.length} check(s): ${checks.map((c) => c.name).join(', ')}. Review it.`);
+  }
+}

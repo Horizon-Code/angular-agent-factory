@@ -59,6 +59,19 @@ for f in AGENTS.md WORKFLOW.md knowledge/angular/state.md templates/spec.md temp
   expect_file fresh ".factory/$f"
 done
 expect_file fresh specs
+for f in session-start.mjs stop.mjs guard.mjs factory-lock.mjs lib/state.mjs; do expect_file fresh ".factory/hooks/$f"; done
+expect_file fresh factory.checks.json
+if json_has "$WORK/fresh/.claude/settings.json" '["SessionStart","Stop","SubagentStop","PreToolUse"].every(e => d.hooks[e].some(g => g.hooks.some(h => h.command.includes(".factory/hooks/"))))'; then
+  pass "fresh: settings.json has the stop hook and the guard"
+else
+  fail "fresh: settings.json lacks the factory hooks"
+fi
+if grep -qxF '.factory/state/' "$WORK/fresh/.gitignore"; then pass "fresh: .factory/state/ is git-ignored"; else fail "fresh: .factory/state/ not in .gitignore"; fi
+if grep -q 'NO checks' "$WORK/fresh.install.log"; then
+  pass "fresh: warns that no checks were found (ng new has no lint script)"
+else
+  fail "fresh: no warning about an empty checks list"
+fi
 expect_file fresh .claude/skills/angular-developer/SKILL.md
 if json_has "$WORK/fresh/.mcp.json" 'd.mcpServers["angular-cli"].args.includes("mcp")'; then
   pass "fresh: .mcp.json has the angular-cli server"
@@ -83,6 +96,8 @@ cat >"$WORK/existing/.claude/settings.json" <<'JSON'
 JSON
 printf '%s\n' "// project-owned sheriff config" "export const config = { depRules: {} };" >"$WORK/existing/sheriff.config.ts"
 sheriff_before="$(sha256sum "$WORK/existing/sheriff.config.ts")"
+echo '{ "checks": [ { "name": "Own", "command": "npm run own" } ] }' >"$WORK/existing/factory.checks.json"
+checks_before="$(sha256sum "$WORK/existing/factory.checks.json")"
 run_install existing
 existing_once="$(tree_hash existing)"
 run_install existing
@@ -92,10 +107,15 @@ if json_has "$WORK/existing/.mcp.json" 'd.mcpServers["own-server"].command === "
 else
   fail "existing: .mcp.json lost its own server or did not gain angular-cli"
 fi
-if json_has "$WORK/existing/.claude/settings.json" 'd.hooks.PostToolUse.some(g => g.hooks.some(h => h.command === "own-formatter"))'; then
-  pass "existing: settings.json keeps its own hooks"
+if json_has "$WORK/existing/.claude/settings.json" 'd.hooks.PostToolUse.some(g => g.hooks.some(h => h.command === "own-formatter")) && d.hooks.Stop.length === 1'; then
+  pass "existing: settings.json keeps its own hooks and has the factory hooks once"
 else
-  fail "existing: settings.json lost its own hooks"
+  fail "existing: settings.json lost its own hooks or duplicated the factory hooks"
+fi
+if [ "$checks_before" = "$(sha256sum "$WORK/existing/factory.checks.json")" ]; then
+  pass "existing: factory.checks.json untouched"
+else
+  fail "existing: factory.checks.json was modified"
 fi
 if [ "$sheriff_before" = "$(sha256sum "$WORK/existing/sheriff.config.ts")" ]; then
   pass "existing: sheriff.config.ts untouched"
