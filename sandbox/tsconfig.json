@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "experimentalDecorators": false,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@sandbox/alpha-domain": ["./libs/alpha/domain/src/index.ts"],
+      "@sandbox/beta-domain": ["./libs/beta/domain/src/index.ts"],
+      "@sandbox/shared-ui": ["./libs/shared/ui/src/index.ts"]
+    }
+  },
+  "include": ["projects/**/*.ts", "libs/**/*.ts"]
+}

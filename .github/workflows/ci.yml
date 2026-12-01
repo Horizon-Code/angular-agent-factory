@@ -1,0 +1,66 @@
+# The factory's own CI. Nothing reaches main without passing it.
+# Action and tool versions checked on 2026-12-01.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    name: Scripts and docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Shell scripts (shellcheck)
+        run: |
+          pip install --quiet shellcheck-py==0.11.0.1
+          git ls-files '*.sh' | xargs shellcheck
+      - name: Node scripts (syntax)
+        run: git ls-files '*.mjs' | xargs -n1 node --check
+      - name: Node tests
+        run: npm test
+      - name: Markdown links
+        run: npm run check:links
+
+  sandbox:
+    name: Sandbox workspace
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sandbox
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sandbox/package-lock.json
+      - run: npm ci
+      - name: Type-check
+        run: npm run typecheck
+
+  install:
+    name: Install into a fresh Angular workspace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify install.sh (fresh, idempotent, does not overwrite)
+        env:
+          NG_CLI_VERSION: 22.3.0
+        run: tests/install/verify-install.sh "$RUNNER_TEMP/install"

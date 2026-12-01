@@ -1,0 +1,14 @@
+{
+  "name": "angular-agent-factory",
+  "private": true,
+  "description": "Scripts and tests of the factory itself. Nothing here is installed into a target workspace.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "check:links": "node scripts/check-links.mjs .",
+    "verify:install": "tests/install/verify-install.sh"
+  }
+}
