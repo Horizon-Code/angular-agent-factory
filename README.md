@@ -58,7 +58,7 @@ The reviewer runs in a fresh context: it has not seen the implementer's reasonin
 ## What the agents know
 
 - [`AGENTS.md`](AGENTS.md) — the house rules every agent obeys.
-- [`knowledge/angular/`](knowledge/angular) — how we use signals, state, micro-frontends and testing, with the reasons.
+- [`knowledge/angular/`](knowledge/angular) — how we use signals, state, micro-frontends, testing and a pure domain, with the reasons.
 
 The factory contains **no industry knowledge**. Business rules — finance, health, anything — belong to the project that uses them and live in that project's own `AGENTS.md` and docs, which win over the factory's. [angular-lab](https://github.com/Horizon-Code/angular-lab/blob/main/AGENTS.md) is a worked example: its finance rules live there, not here.
 
@@ -89,6 +89,7 @@ npx degit Horizon-Code/angular-agent-factory .factory
 - **House rules are deltas, not a copy of Angular's guide.** The lab spike showed the factory's "OnPush on every component" was already outdated for Angular 22, where OnPush is the default. Generic guidance now comes from the official skill and `ng mcp`, which follow each version; `AGENTS.md` keeps only what is ours.
 - **A stop hook with blocks, not a polite reminder.** When an agent says it is done, the hook runs the checks the project declared. Three failures set a partial block (no edits, push or PR) and the reviewer diagnoses; a failed extra attempt sets a total block that only a person lifts, classifying the cause (agent / spec / sensor). See [WORKFLOW.md](WORKFLOW.md#2-implementation--implementer) and [docs/learn/01](docs/learn/01-hooks-and-guardrails.md). **Limit, said plainly:** the guard that enforces the block inspects shell commands with patterns, so a determined agent can get around it; CI on a protected branch is the backstop that does not depend on the agent's tool.
 - **The factory imposes three architecture rules; the project decides the rest.** An app never imports another app; the domain depends only on domain code; test support never reaches production. Everything else in the [Sheriff template](templates/sheriff.config.ts) is marked as an example to replace with the project's own decision, with its origin. Each rule is proven by a provoked violation that must make the sensor fail for the right reason ([docs/learn/02](docs/learn/02-sheriff-and-provoked-tests.md)).
+- **The domain is pure, and a lint proves it.** Inside the paths a project declares, the domain may not import Angular, RxJS or NgRx, use browser APIs, or depend on any package outside a closed, approved list. Rules that need the time receive it as data ([knowledge](knowledge/angular/domain-purity.md), [docs/learn/03](docs/learn/03-pure-domain.md)).
 - **Adopt, then specialise.** Generic Angular guidance comes from the Angular team's own skills and enterprise architecture from Angular Architects. The factory's own work is layers 4 and 5, where nothing equivalent is published for Angular.
 
 ## Status

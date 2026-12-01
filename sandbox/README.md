@@ -12,4 +12,4 @@ A minimal Angular workspace that is **not a product**. It exists so the factory 
 | `projects/alpha-shell/src/dev` | Development bootstrap of `alpha-shell`. |
 | `libs/shared/ui` | Shared UI, usable by every app. |
 
-The code is deliberately tiny. What matters is the shape: several apps, an area boundary, a pure domain. `sheriff.config.ts` is the factory template with this workspace's entry points; `factory.provocations.json` declares the violations that CI provokes (`node ../sensors/provoke.mjs`).
+The code is deliberately tiny. What matters is the shape: several apps, an area boundary, a pure domain. `sheriff.config.ts` is the factory template with this workspace's entry points; `factory.domain.json` and `eslint.config.mjs` enforce domain purity (the factory's sensors are linked as the file dependency `@factory/sensors`); `factory.checks.json` is what the stop hook runs; `factory.provocations.json` declares the violations that CI provokes (`node ../sensors/provoke.mjs`).

@@ -51,6 +51,8 @@ jobs:
       - run: npm ci
       - name: Type-check
         run: npm run typecheck
+      - name: Domain purity (ESLint)
+        run: npm run lint
       - name: Architecture (Sheriff)
         run: npm run lint:arch
       - name: Provoked violations

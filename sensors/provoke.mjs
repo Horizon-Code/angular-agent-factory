@@ -8,7 +8,8 @@
 //
 // The factory's universal rules must each have at least one provocation:
 //   app-imports-app          an app never imports another app
-//   domain-is-pure           the domain depends on nothing but domain code
+//   domain-is-pure           the domain depends on nothing but domain code (Sheriff)
+//   domain-has-no-framework  no Angular/RxJS/NgRx, browser APIs or unapproved packages (lint)
 //   test-support-not-in-prod test support never reaches production code
 //
 // Usage (from the workspace root): node .factory/sensors/provoke.mjs [factory.provocations.json]
@@ -17,7 +18,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-export const UNIVERSAL_RULES = ['app-imports-app', 'domain-is-pure', 'test-support-not-in-prod'];
+export const UNIVERSAL_RULES = ['app-imports-app', 'domain-is-pure', 'domain-has-no-framework', 'test-support-not-in-prod'];
 export const ARCHITECTURE_TABLES = ['sheriff.config.ts', 'sheriff.config.js'];
 
 /** Validates a provocations document; returns a list of problems (empty = valid). */
