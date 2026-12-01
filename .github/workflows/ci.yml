@@ -51,6 +51,13 @@ jobs:
       - run: npm ci
       - name: Type-check
         run: npm run typecheck
+      - name: Architecture (Sheriff)
+        run: npm run lint:arch
+      - name: Provoked violations
+        run: node ../sensors/provoke.mjs
+      - name: Tests of the sensors against the sandbox
+        working-directory: .
+        run: node --test "tests/sandbox/*.sandbox.mjs"
 
   install:
     name: Install into a fresh Angular workspace

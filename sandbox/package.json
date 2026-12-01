@@ -4,7 +4,8 @@
   "private": true,
   "description": "Not a product: a minimal workspace to run the factory's sensors against.",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint:arch": "sheriff verify"
   },
   "dependencies": {
     "@angular/common": "22.3.0",
@@ -16,6 +17,7 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
+    "@softarc/sheriff-core": "^0.20.1",
     "typescript": "~6.0.2"
   }
 }

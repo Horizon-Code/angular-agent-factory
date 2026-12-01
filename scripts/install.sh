@@ -16,7 +16,7 @@ cp "$SRC"/agents/*.md "$DEST/.claude/agents/"
 
 if [ "$SRC" != "$DEST/.factory" ]; then
   mkdir -p "$DEST/.factory"
-  cp -R "$SRC/knowledge" "$SRC/templates" "$SRC/hooks" "$SRC/AGENTS.md" "$SRC/WORKFLOW.md" "$DEST/.factory/"
+  cp -R "$SRC/knowledge" "$SRC/templates" "$SRC/hooks" "$SRC/sensors" "$SRC/AGENTS.md" "$SRC/WORKFLOW.md" "$DEST/.factory/"
 fi
 
 # Stop hook (sensor) and guard (guardrail): merged into .claude/settings.json without
@@ -27,6 +27,20 @@ if command -v node >/dev/null 2>&1; then
 else
   echo "node not found: factory hooks and factory.checks.json were not installed." >&2
 fi
+# Architecture table (Sheriff) and its provoked violations: templates, never overwritten.
+for f in sheriff.config.ts factory.provocations.json; do
+  if [ -e "$DEST/$f" ]; then
+    echo "$f already exists; left unchanged."
+  else
+    cp "$SRC/templates/$f" "$DEST/$f"
+    echo "Created $f from the factory template: replace the EXAMPLE parts with your own decisions."
+  fi
+done
+if [ -f "$DEST/package.json" ] && ! grep -q '"@softarc/sheriff-core"' "$DEST/package.json"; then
+  echo "To declare: npm i -D @softarc/sheriff-core and a \"lint:arch\": \"sheriff verify\" script in package.json."
+fi
+echo "Add to your CI: node .factory/sensors/provoke.mjs (provoked violations against your real configuration)."
+
 # The hooks' runtime state (attempt counter, block, evidence) stays out of git.
 if ! grep -qxF '.factory/state/' "$DEST/.gitignore" 2>/dev/null; then
   if [ -s "$DEST/.gitignore" ] && [ "$(tail -c 1 "$DEST/.gitignore")" != "" ]; then echo >> "$DEST/.gitignore"; fi

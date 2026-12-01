@@ -61,6 +61,9 @@ done
 expect_file fresh specs
 for f in session-start.mjs stop.mjs guard.mjs factory-lock.mjs lib/state.mjs; do expect_file fresh ".factory/hooks/$f"; done
 expect_file fresh factory.checks.json
+expect_file fresh sheriff.config.ts
+expect_file fresh factory.provocations.json
+expect_file fresh .factory/sensors/provoke.mjs
 if json_has "$WORK/fresh/.claude/settings.json" '["SessionStart","Stop","SubagentStop","PreToolUse"].every(e => d.hooks[e].some(g => g.hooks.some(h => h.command.includes(".factory/hooks/"))))'; then
   pass "fresh: settings.json has the stop hook and the guard"
 else
