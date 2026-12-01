@@ -1,0 +1,21 @@
+{
+  "name": "factory-sandbox",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Not a product: a minimal workspace to run the factory's sensors against.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/core": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "@angular/router": "22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.2"
+  }
+}

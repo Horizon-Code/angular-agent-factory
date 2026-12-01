@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "shell": { "projectType": "application", "root": "projects/shell", "sourceRoot": "projects/shell/src" },
+    "alpha-app": { "projectType": "application", "root": "projects/alpha-app", "sourceRoot": "projects/alpha-app/src" },
+    "beta-app": { "projectType": "application", "root": "projects/beta-app", "sourceRoot": "projects/beta-app/src" }
+  }
+}
