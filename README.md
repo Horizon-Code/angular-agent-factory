@@ -87,6 +87,7 @@ npx degit Horizon-Code/angular-agent-factory .factory
 
 - **No industry packs in the factory.** Domain rules (e.g. finance orders) moved to the project that needs them. A reusable tool should not ship one project's business rules; the factory stays Angular-only and works for any domain.
 - **House rules are deltas, not a copy of Angular's guide.** The lab spike showed the factory's "OnPush on every component" was already outdated for Angular 22, where OnPush is the default. Generic guidance now comes from the official skill and `ng mcp`, which follow each version; `AGENTS.md` keeps only what is ours.
+- **A stop hook with blocks, not a polite reminder.** When an agent says it is done, the hook runs the checks the project declared. Three failures set a partial block (no edits, push or PR) and the reviewer diagnoses; a failed extra attempt sets a total block that only a person lifts, classifying the cause (agent / spec / sensor). See [WORKFLOW.md](WORKFLOW.md#2-implementation--implementer) and [docs/learn/01](docs/learn/01-hooks-and-guardrails.md). **Limit, said plainly:** the guard that enforces the block inspects shell commands with patterns, so a determined agent can get around it; CI on a protected branch is the backstop that does not depend on the agent's tool.
 - **Adopt, then specialise.** Generic Angular guidance comes from the Angular team's own skills and enterprise architecture from Angular Architects. The factory's own work is layers 4 and 5, where nothing equivalent is published for Angular.
 
 ## Status

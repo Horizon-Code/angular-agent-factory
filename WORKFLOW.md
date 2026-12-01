@@ -14,11 +14,27 @@ How a request becomes a merged feature. Each step has one owner, one output and 
 - **Output:** a branch `feat/<area>-<feature>` with code and unit tests.
 - **Gate:** `build`, `lint` and unit tests pass locally; every acceptance criterion maps to code.
 
+### The stop hook: up to three attempts, then a block
+
+The checks of the gate are not left to the agent's word. The project declares them in `factory.checks.json` (name and command of each; `install.sh` proposes a first list from `package.json`: lint, type-check, fast tests). When the implementer says it is done, the **stop hook** (`.factory/hooks/stop.mjs`) runs them.
+
+| Situation | What happens |
+|---|---|
+| Checks pass | The agent may stop. The attempt counter for the branch goes back to 0. |
+| Failure 1 or 2 | The output goes back to the implementer, which keeps working. |
+| Failure 3 | **Partial block**: no edits, no push, no PR. The evidence (HEAD, diff, sensor output) is saved in `.factory/state/evidence/` and a line is written to the sensor log. |
+| Partial block | The **reviewer** diagnoses (it does not write code) and records one verdict with `node .factory/hooks/factory-lock.mjs diagnose`: `fix` (sees the problem and the fix → edits reopen for **one** extra attempt, with the reviewer's note), `no-fix` (→ total block), or `spec-or-sensor` (the fix would change the spec or relax a sensor → total block: an agent does not relax its own rules). |
+| Extra attempt | Pass → the partial block is lifted. Fail → **total block**. |
+| Total block | No edits, no push, no PR. Only a person lifts it, from their own terminal, and must classify the cause: `factory-lock unlock --cause agent\|spec\|sensor --note "..."`. It is logged. |
+
+The blocks are enforced by the **guard** (`.factory/hooks/guard.mjs`), a hook that runs before every tool call and denies, with a reason the model can read, edits, `git push` and PR creation while a block exists. It also denies any agent access to `.factory/state/` and to `unlock`, and lets only the reviewer subagent record a diagnosis. Shell commands are inspected with patterns, which is best effort; the independent backstop is CI with a protected branch.
+
 ## 3. Review — `reviewer`
 
 - **Input:** the diff and the spec.
 - **Output:** review notes with a verdict: `approve` or `changes requested`, each note tied to a line and to a rule in [AGENTS.md](AGENTS.md).
 - **Gate:** the [checklist](agents/reviewer.md#checklist) passes. Changes go back to the implementer; maximum three rounds before a human steps in.
+- **Also:** diagnoses a partial block from the stop hook (step 2).
 
 ## 4. Tests — `tester`
 

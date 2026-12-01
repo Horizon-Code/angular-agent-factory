@@ -16,7 +16,21 @@ cp "$SRC"/agents/*.md "$DEST/.claude/agents/"
 
 if [ "$SRC" != "$DEST/.factory" ]; then
   mkdir -p "$DEST/.factory"
-  cp -R "$SRC/knowledge" "$SRC/templates" "$SRC/AGENTS.md" "$SRC/WORKFLOW.md" "$DEST/.factory/"
+  cp -R "$SRC/knowledge" "$SRC/templates" "$SRC/hooks" "$SRC/AGENTS.md" "$SRC/WORKFLOW.md" "$DEST/.factory/"
+fi
+
+# Stop hook (sensor) and guard (guardrail): merged into .claude/settings.json without
+# touching existing hooks; the project's checks are proposed once from package.json.
+if command -v node >/dev/null 2>&1; then
+  node "$SRC/scripts/merge-settings.mjs" "$DEST" || echo "Could not add the factory hooks to .claude/settings.json." >&2
+  node "$SRC/scripts/propose-checks.mjs" "$DEST" || echo "Could not create factory.checks.json." >&2
+else
+  echo "node not found: factory hooks and factory.checks.json were not installed." >&2
+fi
+# The hooks' runtime state (attempt counter, block, evidence) stays out of git.
+if ! grep -qxF '.factory/state/' "$DEST/.gitignore" 2>/dev/null; then
+  if [ -s "$DEST/.gitignore" ] && [ "$(tail -c 1 "$DEST/.gitignore")" != "" ]; then echo >> "$DEST/.gitignore"; fi
+  echo '.factory/state/' >> "$DEST/.gitignore"
 fi
 
 # Layer 2: official Angular skill and the Angular CLI MCP server (adopted, not duplicated).
@@ -58,5 +72,6 @@ else
   echo "Found .mcp.json but no node to update it; $MCP_HINT" >&2
 fi
 
-echo "Installed agents into .claude/agents, knowledge into .factory/, the angular-developer skill and .mcp.json (ng mcp)"
+echo "Installed agents into .claude/agents, knowledge and hooks into .factory/, the angular-developer skill, .mcp.json (ng mcp) and the stop hook + guard in .claude/settings.json"
+echo "Review factory.checks.json: it lists the checks the stop hook runs when an agent says it is done."
 echo "Add a line to your AGENTS.md or CLAUDE.md: 'Follow .factory/AGENTS.md and .factory/WORKFLOW.md.'"
