@@ -10,6 +10,7 @@ set -euo pipefail
 
 FACTORY="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="${1:-$(mktemp -d)}"
+mkdir -p "$WORK"
 NG_CLI_VERSION="${NG_CLI_VERSION:-22.3.0}"
 FAILURES=0
 
