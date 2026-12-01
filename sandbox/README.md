@@ -5,8 +5,10 @@ A minimal Angular workspace that is **not a product**. It exists so the factory 
 | Path | Role |
 |---|---|
 | `projects/shell` | Root app (level 1). Area-agnostic. |
-| `projects/alpha-app`, `projects/beta-app` | One app per area (level 2). |
+| `projects/alpha-shell`, `projects/beta-shell` | One app per area (level 2). |
 | `libs/alpha/domain`, `libs/beta/domain` | Pure domain rules of each area. |
+| `libs/alpha/testing` | Test support (a fake); only the development bootstrap may use it. |
+| `projects/alpha-shell/src/dev` | Development bootstrap of `alpha-shell`. |
 | `libs/shared/ui` | Shared UI, usable by every app. |
 
-The code is deliberately tiny. What matters is the shape: several apps, an area boundary, a pure domain. Later phases add Sheriff, the domain-purity lint and the stop hook on top of it.
+The code is deliberately tiny. What matters is the shape: several apps, an area boundary, a pure domain. `sheriff.config.ts` is the factory template with this workspace's entry points; `factory.provocations.json` declares the violations that CI provokes (`node ../sensors/provoke.mjs`).

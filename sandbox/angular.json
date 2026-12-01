@@ -4,7 +4,7 @@
   "newProjectRoot": "projects",
   "projects": {
     "shell": { "projectType": "application", "root": "projects/shell", "sourceRoot": "projects/shell/src" },
-    "alpha-app": { "projectType": "application", "root": "projects/alpha-app", "sourceRoot": "projects/alpha-app/src" },
-    "beta-app": { "projectType": "application", "root": "projects/beta-app", "sourceRoot": "projects/beta-app/src" }
+    "alpha-shell": { "projectType": "application", "root": "projects/alpha-shell", "sourceRoot": "projects/alpha-shell/src" },
+    "beta-shell": { "projectType": "application", "root": "projects/beta-shell", "sourceRoot": "projects/beta-shell/src" }
   }
 }

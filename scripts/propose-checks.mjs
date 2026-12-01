@@ -42,6 +42,8 @@ if (process.argv[1]?.endsWith('propose-checks.mjs')) {
       'Checks the factory stop hook runs when an agent says it is done. Keep them fast (lint, architecture, unit tests of the domain). The project owns this list.',
     checks,
     sensorLog: 'docs/sensor-log.md',
+    // Architecture rules are sensors too: agents may not edit them. A person can remove this.
+    protectedPaths: ['sheriff.config.ts'],
     timeoutSeconds: 300,
   };
   writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');

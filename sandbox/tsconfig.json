@@ -8,10 +8,22 @@
     "skipLibCheck": true,
     "noEmit": true,
     "paths": {
-      "@sandbox/alpha-domain": ["./libs/alpha/domain/src/index.ts"],
-      "@sandbox/beta-domain": ["./libs/beta/domain/src/index.ts"],
-      "@sandbox/shared-ui": ["./libs/shared/ui/src/index.ts"]
+      "@sandbox/alpha-domain": [
+        "./libs/alpha/domain/src/index.ts"
+      ],
+      "@sandbox/beta-domain": [
+        "./libs/beta/domain/src/index.ts"
+      ],
+      "@sandbox/shared-ui": [
+        "./libs/shared/ui/src/index.ts"
+      ],
+      "@sandbox/alpha-testing": [
+        "./libs/alpha/testing/src/index.ts"
+      ]
     }
   },
-  "include": ["projects/**/*.ts", "libs/**/*.ts"]
+  "include": [
+    "projects/**/*.ts",
+    "libs/**/*.ts"
+  ]
 }

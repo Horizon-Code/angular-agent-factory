@@ -1,0 +1,53 @@
+{
+  "$comment": "Each provocation breaks one rule in a temporary copy and requires the sensor to fail for that reason. The first four mirror the provoked tests of angular-lab's factory-layers spike.",
+  "provocations": [
+    {
+      "id": "app-imports-app",
+      "universal": "app-imports-app",
+      "rule": "An app never imports another app",
+      "origin": "factory · universal 1 (Mezzalira, Steyer)",
+      "file": "projects/alpha-shell/src/app/app.ts",
+      "append": "import { App as OtherApp } from '../../../beta-shell/src/app/app';\nexport const provoked = OtherApp;",
+      "sensor": "npx sheriff verify",
+      "expect": "projects/alpha-shell/src/app/app\\.ts[\\s\\S]*from tag app to tags app"
+    },
+    {
+      "id": "domain-imports-ui",
+      "universal": "domain-is-pure",
+      "rule": "The domain depends only on domain code",
+      "origin": "factory · universal 2",
+      "file": "libs/alpha/domain/src/lib/line-total.ts",
+      "append": "import { Badge } from '@sandbox/shared-ui';\nexport const provoked = Badge;",
+      "sensor": "npx sheriff verify",
+      "expect": "libs/alpha/domain/src/lib/line-total\\.ts[\\s\\S]*from tag type:domain"
+    },
+    {
+      "id": "root-shell-imports-domain",
+      "rule": "The root shell is area-agnostic: no domain code",
+      "origin": "EXAMPLE rule of the template (level:1)",
+      "file": "projects/shell/src/app/app.ts",
+      "append": "import { lineTotal } from '@sandbox/alpha-domain';\nexport const provoked = lineTotal;",
+      "sensor": "npx sheriff verify",
+      "expect": "projects/shell/src/app/app\\.ts[\\s\\S]*from tag (level:1|area:shared)"
+    },
+    {
+      "id": "area-imports-other-area-domain",
+      "rule": "An area never sees another area's code",
+      "origin": "EXAMPLE rule of the template (area isolation)",
+      "file": "projects/alpha-shell/src/app/app.ts",
+      "append": "import { isWithinLimit } from '@sandbox/beta-domain';\nexport const provoked = isWithinLimit;",
+      "sensor": "npx sheriff verify",
+      "expect": "projects/alpha-shell/src/app/app\\.ts[\\s\\S]*from tag area:alpha to tags area:beta"
+    },
+    {
+      "id": "test-support-in-production",
+      "universal": "test-support-not-in-prod",
+      "rule": "Test support never reaches production code",
+      "origin": "factory · universal 3",
+      "file": "projects/alpha-shell/src/app/app.ts",
+      "append": "import { fakeUnitPriceMinor } from '@sandbox/alpha-testing';\nexport const provoked = fakeUnitPriceMinor;",
+      "sensor": "npx sheriff verify",
+      "expect": "projects/alpha-shell/src/app/app\\.ts[\\s\\S]*from tag runtime:prod to tags [^\\n]*runtime:test"
+    }
+  ]
+}
