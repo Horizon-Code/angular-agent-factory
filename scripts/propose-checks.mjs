@@ -43,7 +43,7 @@ if (process.argv[1]?.endsWith('propose-checks.mjs')) {
     checks,
     sensorLog: 'docs/sensor-log.md',
     // Architecture rules are sensors too: agents may not edit them. A person can remove this.
-    protectedPaths: ['sheriff.config.ts'],
+    protectedPaths: ['sheriff.config.ts', 'sheriff.config.js'],
     timeoutSeconds: 300,
   };
   writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');

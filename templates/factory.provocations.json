@@ -8,7 +8,7 @@
       "origin": "factory \u00b7 universal 1 (Mezzalira, Steyer)",
       "file": "projects/alpha-shell/src/app/app.ts",
       "append": "import { App as OtherApp } from '../../../beta-shell/src/app/app';\nexport const provoked = OtherApp;",
-      "sensor": "npx sheriff verify",
+      "sensor": "npm run --silent lint:arch",
       "expect": "projects/alpha-shell/src/app/app\\.ts[\\s\\S]*from tag app to tags app"
     },
     {
@@ -18,7 +18,7 @@
       "origin": "factory \u00b7 universal 2",
       "file": "libs/alpha/domain/src/lib/line-total.ts",
       "append": "import { Badge } from '<your shared UI import>';\nexport const provoked = Badge;",
-      "sensor": "npx sheriff verify",
+      "sensor": "npm run --silent lint:arch",
       "expect": "libs/alpha/domain/src/lib/line-total\\.ts[\\s\\S]*from tag type:domain"
     },
     {
@@ -27,7 +27,7 @@
       "origin": "EXAMPLE rule of the template (level:1)",
       "file": "projects/shell/src/app/app.ts",
       "append": "import { lineTotal } from '<alpha domain import>';\nexport const provoked = lineTotal;",
-      "sensor": "npx sheriff verify",
+      "sensor": "npm run --silent lint:arch",
       "expect": "projects/shell/src/app/app\\.ts[\\s\\S]*from tag (level:1|area:shared)"
     },
     {
@@ -36,7 +36,7 @@
       "origin": "EXAMPLE rule of the template (area isolation)",
       "file": "projects/alpha-shell/src/app/app.ts",
       "append": "import { isWithinLimit } from '<beta domain import>';\nexport const provoked = isWithinLimit;",
-      "sensor": "npx sheriff verify",
+      "sensor": "npm run --silent lint:arch",
       "expect": "projects/alpha-shell/src/app/app\\.ts[\\s\\S]*from tag area:alpha to tags area:beta"
     },
     {
@@ -46,8 +46,28 @@
       "origin": "factory \u00b7 universal 3",
       "file": "projects/alpha-shell/src/app/app.ts",
       "append": "import { fakeUnitPriceMinor } from '<alpha test-support import>';\nexport const provoked = fakeUnitPriceMinor;",
-      "sensor": "npx sheriff verify",
+      "sensor": "npm run --silent lint:arch",
       "expect": "projects/alpha-shell/src/app/app\\.ts[\\s\\S]*from tag runtime:prod to tags [^\\n]*runtime:test"
+    },
+    {
+      "id": "dev-bootstrap-imports-other-app",
+      "universal": "app-imports-app",
+      "rule": "A development bootstrap imports its own app only",
+      "origin": "factory \u00b7 universal 1",
+      "file": "projects/alpha-shell/src/dev/main.dev.ts",
+      "append": "import { App as OtherApp } from '../../../alpha-catalog/src/app/app';\nexport const provoked = OtherApp;",
+      "sensor": "npm run --silent lint:arch",
+      "expect": "projects/alpha-shell/src/dev/main\\.dev\\.ts[\\s\\S]*from tag runtime:dev to tags [^\\n]*\\bapp\\b"
+    },
+    {
+      "id": "production-imports-dev-bootstrap",
+      "universal": "test-support-not-in-prod",
+      "rule": "Production code never imports a development bootstrap",
+      "origin": "factory \u00b7 universal 3",
+      "file": "projects/alpha-shell/src/app/app.ts",
+      "append": "import * as dev from '../dev/main.dev';\nexport const provoked = dev;",
+      "sensor": "npm run --silent lint:arch",
+      "expect": "projects/alpha-shell/src/app/app\\.ts[\\s\\S]*from tag runtime:prod to tags [^\\n]*runtime:dev"
     }
   ]
 }

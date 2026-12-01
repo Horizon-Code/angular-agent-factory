@@ -34,6 +34,16 @@ export function validate(doc, { root } = {}) {
       if (typeof p?.[key] !== 'string' || !p[key].trim()) problems.push(`${where}: "${key}" is required.`);
     }
     if (typeof p?.append !== 'string' && typeof p?.create !== 'string') problems.push(`${where}: give "append" (add to an existing file) or "create" (new file).`);
+    if (typeof p?.expect === 'string') {
+      try {
+        new RegExp(p.expect);
+      } catch {
+        problems.push(`${where}: "expect" is not a valid regular expression.`);
+      }
+    }
+    if (/^\s*npx\s+(?!--no\b)/.test(p?.sensor ?? '')) {
+      problems.push(`${where}: run the sensor through an npm script or "npx --no --"; a bare npx downloads an unrelated package if the real one is missing.`);
+    }
     if (root && typeof p?.append === 'string' && typeof p?.file === 'string' && !existsSync(join(root, p.file))) {
       problems.push(`${where}: ${p.file} does not exist.`);
     }
@@ -46,7 +56,7 @@ export function validate(doc, { root } = {}) {
 
 function workspaceFiles(root) {
   try {
-    return execSync('git ls-files -co --exclude-standard -z', { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    return execSync('git ls-files -co --exclude-standard -z', { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 })
       .split('\0')
       .filter(Boolean);
   } catch {
@@ -78,7 +88,8 @@ function copyWorkspace(root, files) {
 
 function runSensor(cwd, command) {
   const res = spawnSync(command, { cwd, shell: true, encoding: 'utf8', timeout: 10 * 60 * 1000 });
-  return { code: res.status, output: `${res.stdout ?? ''}${res.stderr ?? ''}` };
+  const timedOut = res.status === null ? '\n[provoke] the sensor did not finish (timeout or signal).' : '';
+  return { code: res.status, output: `${res.stdout ?? ''}${res.stderr ?? ''}${timedOut}` };
 }
 
 export function provoke(root, doc) {

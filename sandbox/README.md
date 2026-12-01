@@ -6,6 +6,7 @@ A minimal Angular workspace that is **not a product**. It exists so the factory 
 |---|---|
 | `projects/shell` | Root app (level 1). Area-agnostic. |
 | `projects/alpha-shell`, `projects/beta-shell` | One app per area (level 2). |
+| `projects/alpha-catalog` | A product of area alpha (level 3). |
 | `libs/alpha/domain`, `libs/beta/domain` | Pure domain rules of each area. |
 | `libs/alpha/testing` | Test support (a fake); only the development bootstrap may use it. |
 | `projects/alpha-shell/src/dev` | Development bootstrap of `alpha-shell`. |

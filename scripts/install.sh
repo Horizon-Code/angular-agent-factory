@@ -37,8 +37,9 @@ for f in sheriff.config.ts factory.provocations.json; do
   fi
 done
 if [ -f "$DEST/package.json" ] && ! grep -q '"@softarc/sheriff-core"' "$DEST/package.json"; then
-  echo "To declare: npm i -D @softarc/sheriff-core, add \"lint:arch\": \"sheriff verify\" to package.json, and run node .factory/sensors/provoke.mjs in CI."
+  echo "To declare: npm i -D @softarc/sheriff-core and a \"lint:arch\": \"sheriff verify\" script in package.json."
 fi
+echo "Add to your CI: node .factory/sensors/provoke.mjs (provoked violations against your real configuration)."
 
 # The hooks' runtime state (attempt counter, block, evidence) stays out of git.
 if ! grep -qxF '.factory/state/' "$DEST/.gitignore" 2>/dev/null; then

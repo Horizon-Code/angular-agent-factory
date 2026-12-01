@@ -16,7 +16,7 @@ import { SheriffConfig } from '@softarc/sheriff-core';
  *   app                     every deployable application
  *   level:1 | level:2 | level:3   position in a micro-frontend hierarchy (root shell, area shell, product)
  *   area:<name> | area:shared     business area that owns the code
- *   type:feature | type:ui | type:domain | type:data-access | type:util | type:contracts | type:testing
+ *   type:feature | type:ui | type:domain | type:data-access | type:util | type:contracts | type:testing | type:dev
  *   runtime:prod | runtime:dev | runtime:test
  *     prod = ships to users; dev = development bootstrap; test = test support (mocks, fakes, fixtures)
  *
@@ -28,24 +28,27 @@ import { SheriffConfig } from '@softarc/sheriff-core';
 export const config: SheriffConfig = {
   enableBarrelLess: true,
 
-  // EXAMPLE — one entry per application bootstrap (and per exposed federation entry).
+  // EXAMPLE — one entry per application bootstrap, per development bootstrap and per
+  // exposed federation entry. Code not reachable from an entry point is not checked.
   entryPoints: {
     shell: 'projects/shell/src/main.ts',
     'alpha-shell': 'projects/alpha-shell/src/main.ts',
     'alpha-shell-dev': 'projects/alpha-shell/src/dev/main.dev.ts',
     'beta-shell': 'projects/beta-shell/src/main.ts',
+    'alpha-catalog': 'projects/alpha-catalog/src/main.ts',
   },
 
   // EXAMPLE layout (the factory's default). Adapt the paths; keep the tags.
   modules: {
-    // An app's code and its development bootstrap (src/dev) are separate modules,
-    // so the bootstrap may use test support and the app may not.
+    // An app's code and its development bootstrap (src/dev) are separate modules, so
+    // the bootstrap may use test support and the app may not. Sheriff walks these
+    // patterns as a tree; src/dev is matched below its app's src.
     'projects/shell/src': ['app', 'level:1', 'area:shared', 'runtime:prod'],
-    'projects/shell/src/dev': ['runtime:dev'],
+    'projects/shell/src/dev': ['area:shared', 'type:dev', 'runtime:dev'],
     'projects/<area>-shell/src': ['app', 'level:2', 'area:<area>', 'runtime:prod'],
-    'projects/<area>-shell/src/dev': ['runtime:dev'],
+    'projects/<area>-shell/src/dev': ['area:<area>', 'type:dev', 'runtime:dev'],
     'projects/<area>-<product>/src': ['app', 'level:3', 'area:<area>', 'runtime:prod'],
-    'projects/<area>-<product>/src/dev': ['runtime:dev'],
+    'projects/<area>-<product>/src/dev': ['area:<area>', 'type:dev', 'runtime:dev'],
     'libs/shared/ui/src': ['area:shared', 'type:ui', 'runtime:prod'],
     'libs/shared/util/src': ['area:shared', 'type:util', 'runtime:prod'],
     'libs/shared/contracts/src': ['area:shared', 'type:contracts', 'runtime:prod'],
@@ -66,15 +69,17 @@ export const config: SheriffConfig = {
 
     // factory · universal 3 — test support never reaches production. Only tests
     // (not traversed from the entry points) and the development bootstrap use it.
-    'runtime:prod': ({ toTags }) => !toTags.includes('runtime:test'),
-    'runtime:dev': () => true,
+    // Production code also never imports a development bootstrap.
+    'runtime:prod': ({ toTags }) => !toTags.includes('runtime:test') && !toTags.includes('runtime:dev'),
+    // A development bootstrap may use test support and its OWN app — never another app (universal 1).
+    'runtime:dev': ({ toTags, fromModulePath, toModulePath }) => !toTags.includes('app') || fromModulePath.startsWith(`${toModulePath}/`),
     'runtime:test': ({ toTags }) => !toTags.includes('app'),
 
     // EXAMPLE — the root shell is area-agnostic: shared UI, utilities and contracts only.
     'level:1': ['type:ui', 'type:util', 'type:contracts'],
     // EXAMPLE — area shells and products compose their area's libraries. 'type:*'
-    // includes type:testing on purpose: universal 3 alone keeps it out of production,
-    // and its provoked test proves it.
+    // includes type:testing and type:dev on purpose: universal 3 alone keeps them
+    // out of production, and its provoked tests prove it.
     'level:2': ['type:*'],
     'level:3': ['type:*'],
 
@@ -88,6 +93,7 @@ export const config: SheriffConfig = {
     'type:util': ['type:util'],
     'type:contracts': ['type:contracts'],
     'type:testing': ['type:*'],
+    'type:dev': ['type:*', 'app'],
 
     root: ['*'],
     noTag: ['*'],
