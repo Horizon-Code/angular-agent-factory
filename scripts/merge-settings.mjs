@@ -21,7 +21,10 @@ export function mergeSettings(settings) {
   out.hooks ??= {};
   const added = [];
   for (const [event, { marker, group }] of Object.entries(FACTORY_HOOKS)) {
-    const groups = Array.isArray(out.hooks[event]) ? out.hooks[event] : [];
+    if (out.hooks[event] !== undefined && !Array.isArray(out.hooks[event])) {
+      throw new Error(`hooks.${event} in .claude/settings.json is not a list; left unchanged. Add the factory hooks by hand.`);
+    }
+    const groups = out.hooks[event] ?? [];
     const present = groups.some((g) => (g.hooks ?? []).some((h) => typeof h.command === 'string' && h.command.includes(marker)));
     if (!present) {
       groups.push(structuredClone(group));
@@ -44,7 +47,14 @@ if (process.argv[1]?.endsWith('merge-settings.mjs')) {
       process.exit(1);
     }
   }
-  const { settings, added } = mergeSettings(current);
+  let merged;
+  try {
+    merged = mergeSettings(current);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  const { settings, added } = merged;
   if (added.length === 0) {
     console.log('.claude/settings.json already has the factory hooks; left unchanged.');
   } else {

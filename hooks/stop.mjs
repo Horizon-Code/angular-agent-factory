@@ -7,6 +7,11 @@
 // no PR, and the reviewer is asked to diagnose. If the reviewer grants one extra
 // attempt and it fails, the block becomes TOTAL and only a person can lift it.
 // The guardrail that enforces the blocks is guard.mjs (PreToolUse).
+//
+// Only changes count: if the tree (HEAD + diff + untracked files) is the same as
+// at the last check, nothing is re-run or counted. So a question-and-answer turn
+// costs nothing, and a red tree the agent did not touch never blocks anyone.
+// There is one block per workspace (not per branch).
 import {
   LOCK_CLI,
   MAX_ATTEMPTS,
@@ -14,6 +19,7 @@ import {
   currentBranch,
   formatFailures,
   getAttempts,
+  getLastCheck,
   logSensorEvent,
   projectDir,
   readChecks,
@@ -22,6 +28,8 @@ import {
   runChecks,
   saveEvidence,
   setAttempts,
+  setLastCheck,
+  treeFingerprint,
   writeLock,
 } from './lib/state.mjs';
 
@@ -64,7 +72,19 @@ if (lock?.level === 'partial' && lock.phase === 'awaiting-diagnosis') {
   );
 }
 
+const tree = treeFingerprint(dir, [cfg.sensorLog]);
+const last = getLastCheck(dir, branch);
+if (last?.fp === tree.fp) {
+  if (last.ok) letStop();
+  letStop(
+    lock?.phase === 'extra-attempt'
+      ? 'Nothing changed since the reviewer granted the extra attempt; it is still unused.'
+      : `Factory checks still failing on unchanged code (${last.names}); nothing new to check, not counted.`,
+  );
+}
+
 const result = runChecks(dir, cfg);
+setLastCheck(dir, branch, { fp: tree.fp, ok: result.ok, names: result.failed.map((f) => f.name).join(', '), at: new Date().toISOString() });
 
 if (result.ok) {
   setAttempts(dir, branch, 0);
@@ -84,6 +104,10 @@ if (lock?.phase === 'extra-attempt') {
   writeLock(dir, { ...lock, level: 'total', phase: 'human', reason: `extra attempt failed (${names})`, evidence, updatedAt: new Date().toISOString() });
   logSensorEvent(dir, cfg, `${branch} · extra attempt failed: ${names} · TOTAL block · evidence: ${evidence}`);
   letStop(`TOTAL BLOCK: the extra attempt failed.\n${output}\n\nOnly a person can lift it: ${LOCK_CLI} unlock --cause agent|spec|sensor --note "<why>"`);
+}
+
+if (!last && tree.pristine) {
+  letStop(`Factory checks fail on the committed code, before any change in this session (${names}). Not counted against the agent.\n${output}`);
 }
 
 const attempt = getAttempts(dir, branch) + 1;

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Claude Code PreToolUse hook — the guardrail.
 //
-// Always: agents may not touch the factory's runtime state (.factory/state) or
+// Always: agents may not touch the factory's runtime state (.factory/state),
+// change the sensors that judge them (factory.checks.json, .factory/, the hooks
+// in .claude/settings.json, plus any protectedPaths the project declares), or
 // lift a block themselves.
 // While a block exists (see stop.mjs):
 //   partial, awaiting diagnosis → no edits, no push, no PR
@@ -12,12 +14,13 @@
 // Bash is inspected with patterns, which is best effort: a determined agent can
 // write a file in ways no pattern catches. CI with branch protection is the
 // independent backstop.
-import { LOCK_CLI, STATE_DIR, projectDir, readHookInput, readLock } from './lib/state.mjs';
+import { relative, resolve } from 'node:path';
+import { LOCK_CLI, STATE_DIR, projectDir, readChecks, readHookInput, readLock } from './lib/state.mjs';
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
 const PUSH_OR_PR = [
-  /\bgit\s+(?:-\S+\s+)*push\b/,
+  /\bgit\b[^|;&\n]*\bpush\b/,
   /\bgh\s+pr\s+(?:create|merge|ready|reopen)\b/,
   /\bgh\s+api\b[^\n]*\/pulls\b/,
   /\bhub\s+pull-request\b/,
@@ -25,14 +28,14 @@ const PUSH_OR_PR = [
 
 // Shell writes that count as editing the working tree. Best effort.
 const SHELL_WRITES = [
-  /(?<![0-9&])>>?\s*(?!\/dev\/null\b|&)[^\s|&;]+/, // > file, >> file (not 2>&1, not /dev/null)
+  /(?<![0-9&=-])>>?\s*(?!\/dev\/null\b|&)[^\s|&;]+/, // > file, >> file (not 2>&1, /dev/null, =>, ->)
   /\bsed\s+(?:-\S+\s+)*-i/,
   /\bperl\s+(?:-\S+\s+)*-i/,
   /\btee\b/,
   /\b(?:rm|mv|cp|touch|truncate|install|ln|mkdir|rmdir|chmod|patch|dd)\b/,
-  /\bgit\s+(?:checkout|restore|apply|am|reset|stash|clean|rm|mv|revert|cherry-pick|merge|rebase|pull)\b/,
+  /\bgit\s+(?:checkout|restore|apply|am|reset|stash(?!\s+(?:list|show)\b)|clean|rm|mv|revert|cherry-pick|merge|rebase|pull)\b/,
   /\b(?:node|python3?|ruby|deno|bun)\b[^\n]*\b(?:writeFile|appendFile|open\([^)]*['"][wa]|unlink|rmSync|renameSync)/,
-  /\bnpx\s+(?:-\S+\s+)*(?:prettier\s+[^\n]*--write|eslint\s+[^\n]*--fix)/,
+  /\s--(?:fix|write)\b/,
 ];
 
 const input = readHookInput();
@@ -51,22 +54,53 @@ const touchesState = (text) => typeof text === 'string' && text.replaceAll('\\',
 const dir = projectDir(input);
 const lock = readLock(dir);
 
-// 1. The lock CLI: diagnosis is the reviewer's job; unlocking is a person's.
-if (tool === 'Bash' && /factory-lock(?:\.mjs)?\b/.test(command)) {
-  if (/\bstatus\b/.test(command) && !/\b(?:unlock|diagnose)\b/.test(command)) process.exit(0);
-  if (/\bdiagnose\b/.test(command) && input.agent_type === 'reviewer' && lock?.phase === 'awaiting-diagnosis') process.exit(0);
-  if (/\bdiagnose\b/.test(command)) {
-    deny(`Only the reviewer subagent can record a diagnosis, and only while a partial block is waiting for one${lock ? '' : ' (there is no block now)'}. Ask the reviewer to diagnose.`);
+
+// 1. The lock CLI. Only an exact, single call is recognised: no chaining, pipes,
+//    redirects or substitutions can ride along with it.
+const SHELL_META = /[;&|<>`]|\$\(/;
+const quotedNote = `(?:"[^"\\\\\`$]*"|'[^']*')`;
+const STATUS_CALL = /^\s*node\s+(?:\S*\/)?factory-lock(?:\.mjs)?\s+status\s*$/;
+const DIAGNOSE_CALL = new RegExp(
+  `^\\s*node\\s+(?:\\S*\\/)?factory-lock(?:\\.mjs)?\\s+diagnose\\s+--verdict\\s+(?:fix|no-fix|spec-or-sensor)\\s+--note\\s+${quotedNote}\\s*$`,
+);
+const withoutNote = (cmd) => cmd.replace(new RegExp(quotedNote, 'g'), '""');
+
+if (tool === 'Bash' && /factory-lock(?:\.mjs)?\s+(?:status|diagnose|unlock)\b/.test(command)) {
+  const single = !SHELL_META.test(withoutNote(command));
+  if (single && STATUS_CALL.test(command)) process.exit(0);
+  if (/\bdiagnose\b/.test(command) && !/\bunlock\b/.test(command)) {
+    if (single && DIAGNOSE_CALL.test(command) && input.agent_type === 'reviewer' && lock?.phase === 'awaiting-diagnosis') process.exit(0);
+    deny(
+      `Only the reviewer subagent can record a diagnosis, as a single command on its own (no chaining), and only while a partial block is waiting for one${lock ? '' : ' (there is no block now)'}.`,
+    );
   }
-  deny('Agents cannot lift a factory block. A person runs the unlock command in their own terminal and classifies the cause (agent / spec / sensor). Stop and report what failed.');
+  if (/\bunlock\b/.test(command)) {
+    deny('Agents cannot lift a factory block. A person runs the unlock command in their own terminal and classifies the cause (agent / spec / sensor). Stop and report what failed.');
+  }
 }
 
-// 2. The runtime state is off-limits to agents (reading it with the Read tool is fine).
-if (EDIT_TOOLS.has(tool) && (touchesState(toolInput.file_path) || touchesState(toolInput.notebook_path))) {
-  deny(`${STATE_DIR}/ holds the factory's attempt counter and block; agents cannot modify it.`);
+// 2. The runtime state and the sensors are off-limits to agents (reading them is fine).
+const DEFAULT_PROTECTED = ['factory.checks.json', '.factory/', '.claude/settings.json', '.claude/settings.local.json'];
+const declared = readChecks(dir)?.protectedPaths ?? [];
+const PROTECTED = [...DEFAULT_PROTECTED, ...declared];
+const norm = (p) => p.replaceAll('\\', '/');
+const isProtected = (rel) => PROTECTED.some((p) => (p.endsWith('/') ? `${rel}/`.startsWith(p) : rel === p));
+const relToProject = (file) => norm(relative(dir, resolve(dir, file)));
+
+for (const key of ['file_path', 'notebook_path']) {
+  if (EDIT_TOOLS.has(tool) && typeof toolInput[key] === 'string') {
+    const rel = relToProject(toolInput[key]);
+    if (touchesState(rel)) deny(`${STATE_DIR}/ holds the factory's attempt counter and block; agents cannot modify it.`);
+    if (isProtected(rel)) {
+      deny(`${rel} is a sensor or its configuration. Agents do not change the rules that judge them; if it is wrong, stop and say so — a person changes it.`);
+    }
+  }
 }
 if (tool === 'Bash' && touchesState(command)) {
   deny(`${STATE_DIR}/ holds the factory's attempt counter and block; agents cannot touch it from the shell. To read the evidence, use the Read tool.`);
+}
+if (tool === 'Bash' && SHELL_WRITES.some((re) => re.test(command)) && PROTECTED.some((p) => norm(command).includes(p.replace(/\/$/, '')))) {
+  deny('This command looks like it changes a sensor or its configuration (factory.checks.json, .factory/, .claude/settings*.json or a declared protected path). Agents do not change the rules that judge them; a person does.');
 }
 
 if (!lock) process.exit(0);

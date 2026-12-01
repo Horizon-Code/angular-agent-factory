@@ -4,3 +4,4 @@ One line per thing a sensor or the independent reviewer caught in the factory's 
 
 - 2026-12-01 · PR #6 · CI `install` job · the verification script assumed its work directory existed; failed on the runner, fixed before merge.
 - 2026-12-01 · PR #6 · independent reviewer (clean context) · README claimed sensors already ran against the sandbox; only a type-check did. Wording fixed before merge.
+- 2026-12-01 · PR #7 · independent reviewer (clean context) · four ways past the guard or false blocks: a command chained onto `factory-lock status` ran unchecked; `factory.checks.json` and the hooks were editable (an agent could relax its own sensor); every chat turn on a red tree counted as an attempt; `git -C . push` escaped the push pattern. Fixed with tests before merge.

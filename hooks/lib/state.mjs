@@ -4,10 +4,12 @@
 //   factory.checks.json        declared by the project (committed)
 //   .factory/state/            runtime state (git-ignored)
 //     attempts.json            failed stop attempts per branch
+//     last-check.json          fingerprint of the tree at the last check, per branch
 //     lock.json                partial or total block, if any
 //     evidence/<id>/           HEAD, diff and sensor output at the moment of a block
 //   docs/sensor-log.md         one line per block or unlock (path configurable)
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
@@ -67,6 +69,7 @@ export function readChecks(dir) {
   return {
     checks: cfg.checks.filter((c) => c && typeof c.name === 'string' && typeof c.command === 'string'),
     sensorLog: typeof cfg.sensorLog === 'string' ? cfg.sensorLog : DEFAULT_SENSOR_LOG,
+    protectedPaths: Array.isArray(cfg.protectedPaths) ? cfg.protectedPaths.filter((p) => typeof p === 'string') : [],
     timeoutSeconds: Number.isFinite(cfg.timeoutSeconds) ? cfg.timeoutSeconds : 300,
   };
 }
@@ -82,6 +85,49 @@ export function setAttempts(dir, branch, n) {
   if (n === 0) delete all[branch];
   else all[branch] = n;
   writeJson(stateFile(dir, 'attempts.json'), all);
+}
+
+function git(dir, cmd) {
+  try {
+    return execSync(cmd, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Fingerprint of what an agent could have changed: HEAD, the diff against it
+ * and the untracked files (names and contents). `pristine` means no local changes.
+ * `ignore` leaves out files the factory itself writes (the sensor log).
+ */
+export function treeFingerprint(dir, ignore = []) {
+  const head = git(dir, 'git rev-parse HEAD').trim();
+  const exclude = ignore.map((p) => ` ':(exclude)${p}'`).join('');
+  const diff = git(dir, `git diff HEAD --binary -- .${exclude}`);
+  const untracked = git(dir, 'git ls-files --others --exclude-standard')
+    .split('\n')
+    .filter((f) => f && !ignore.includes(f))
+    .sort();
+  const hash = createHash('sha256').update(head).update('\0').update(diff);
+  for (const f of untracked) {
+    hash.update('\0' + f + '\0');
+    try {
+      hash.update(readFileSync(join(dir, f)));
+    } catch {
+      /* unreadable or a directory: the name is enough */
+    }
+  }
+  return { fp: hash.digest('hex'), pristine: diff === '' && untracked.length === 0 };
+}
+
+export function getLastCheck(dir, branch) {
+  return readJson(stateFile(dir, 'last-check.json'), {})[branch] ?? null;
+}
+
+export function setLastCheck(dir, branch, record) {
+  const all = readJson(stateFile(dir, 'last-check.json'), {});
+  all[branch] = record;
+  writeJson(stateFile(dir, 'last-check.json'), all);
 }
 
 export function readLock(dir) {

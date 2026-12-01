@@ -20,6 +20,7 @@ The checks of the gate are not left to the agent's word. The project declares th
 
 | Situation | What happens |
 |---|---|
+| Nothing changed since the last check | Nothing is re-run or counted (a question-and-answer turn costs nothing; code that was already red before the session is not blamed on the agent). |
 | Checks pass | The agent may stop. The attempt counter for the branch goes back to 0. |
 | Failure 1 or 2 | The output goes back to the implementer, which keeps working. |
 | Failure 3 | **Partial block**: no edits, no push, no PR. The evidence (HEAD, diff, sensor output) is saved in `.factory/state/evidence/` and a line is written to the sensor log. |
@@ -27,7 +28,7 @@ The checks of the gate are not left to the agent's word. The project declares th
 | Extra attempt | Pass → the partial block is lifted. Fail → **total block**. |
 | Total block | No edits, no push, no PR. Only a person lifts it, from their own terminal, and must classify the cause: `factory-lock unlock --cause agent\|spec\|sensor --note "..."`. It is logged. |
 
-The blocks are enforced by the **guard** (`.factory/hooks/guard.mjs`), a hook that runs before every tool call and denies, with a reason the model can read, edits, `git push` and PR creation while a block exists. It also denies any agent access to `.factory/state/` and to `unlock`, and lets only the reviewer subagent record a diagnosis. Shell commands are inspected with patterns, which is best effort; the independent backstop is CI with a protected branch.
+The blocks are enforced by the **guard** (`.factory/hooks/guard.mjs`), a hook that runs before every tool call and denies, with a reason the model can read, edits, `git push` and PR creation while a block exists. It also, always, denies agents any change to the sensors that judge them (`factory.checks.json`, `.factory/`, `.claude/settings*.json`, and any `protectedPaths` the project adds in `factory.checks.json`, e.g. `sheriff.config.ts`), any access to `.factory/state/` and to `unlock`, and lets only the reviewer subagent record a diagnosis. There is one block per workspace. Shell commands are inspected with patterns, which is best effort; the independent backstop is CI with a protected branch.
 
 ## 3. Review — `reviewer`
 

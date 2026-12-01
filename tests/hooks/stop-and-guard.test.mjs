@@ -3,7 +3,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -27,6 +27,9 @@ function makeWorkspace({ checks } = {}) {
 }
 
 const setCheck = (result) => writeFileSync(join(ws, '.check-result'), result);
+let edits = 0;
+/** A change by the agent: the stop hook only counts attempts on a changed tree. */
+const edit = () => appendFileSync(join(ws, 'libs/alpha/domain/src/lib/line-total.ts'), `// change ${++edits}\n`);
 
 function run(script, input = {}, env = {}) {
   const res = spawnSync('node', [join(ws, '.factory', 'hooks', script)], {
@@ -66,7 +69,9 @@ const sensorLog = () => readFileSync(join(ws, 'docs', 'sensor-log.md'), 'utf8');
 function failThreeTimes() {
   setCheck('fail');
   stop();
+  edit();
   stop();
+  edit();
   return stop();
 }
 
@@ -87,9 +92,11 @@ test('failures 1 and 2 send the output back to the agent; failure 3 sets a parti
   assert.equal(first.code, 2);
   assert.match(first.err, /attempt 1 of 3/);
   assert.match(first.err, /lint: 1 problem/);
+  edit();
   const second = stop({ stop_hook_active: true });
   assert.equal(second.code, 2, 'the counter, not stop_hook_active, bounds the loop');
   assert.match(second.err, /attempt 2 of 3/);
+  edit();
   const third = stop({ stop_hook_active: true });
   assert.equal(third.code, 2);
   assert.match(third.err, /PARTIAL BLOCK/);
@@ -106,6 +113,7 @@ test('failures 1 and 2 send the output back to the agent; failure 3 sets a parti
 test('a pass resets the attempt counter', () => {
   setCheck('fail');
   stop();
+  edit();
   stop();
   setCheck('pass');
   assert.equal(stop().code, 0);
@@ -164,6 +172,7 @@ test('reviewer sees a fix: one extra attempt opens edits but not push; a pass li
 test('the extra attempt fails: total block', () => {
   failThreeTimes();
   lockCli(['diagnose', '--verdict', 'fix', '--note', 'try X']);
+  edit();
   const res = stop();
   assert.equal(res.code, 0, 'a total block lets the agent stop: there is nothing it can do');
   assert.match(res.err, /TOTAL BLOCK/);
@@ -219,4 +228,78 @@ test('subagents other than the implementer are not held to the checks', () => {
   setCheck('fail');
   assert.equal(run('stop.mjs', { hook_event_name: 'SubagentStop', agent_type: 'reviewer' }).code, 0);
   assert.equal(run('stop.mjs', { hook_event_name: 'SubagentStop', agent_type: 'implementer' }).code, 2);
+});
+
+test('an unchanged tree is not re-checked or counted (question-and-answer turns cost nothing)', () => {
+  setCheck('fail');
+  assert.match(stop().err, /attempt 1 of 3/);
+  const again = stop();
+  assert.equal(again.code, 0);
+  assert.match(again.err, /unchanged code/);
+  edit();
+  assert.match(stop().err, /attempt 2 of 3/);
+});
+
+test('a red tree the agent did not touch is not counted against it', () => {
+  setCheck('fail');
+  execSync('git -c user.email=t@t -c user.name=t commit -qam "red on purpose"', { cwd: ws });
+  const res = stop();
+  assert.equal(res.code, 0);
+  assert.match(res.err, /before any change in this session/);
+  assert.equal(stop().code, 0);
+  assert.equal(lock(), null);
+});
+
+test('stopping after the diagnosis without changes does not use up the extra attempt', () => {
+  failThreeTimes();
+  lockCli(['diagnose', '--verdict', 'fix', '--note', 'try X']);
+  const res = stop();
+  assert.equal(res.code, 0);
+  assert.match(res.err, /still unused/);
+  assert.equal(lock().phase, 'extra-attempt');
+});
+
+test('nothing can ride along with an allowed lock command', () => {
+  failThreeTimes();
+  lockCli(['diagnose', '--verdict', 'no-fix', '--note', 'n']);
+  for (const command of [
+    'node .factory/hooks/factory-lock.mjs status; git push --force',
+    'node .factory/hooks/factory-lock.mjs status && echo x > src/a.ts',
+    'node .factory/hooks/factory-lock.mjs status; rm .factory/state/lock.json',
+  ]) {
+    assert.equal(guard('Bash', { command }).decision, 'deny', command);
+  }
+  ws = makeWorkspace();
+  failThreeTimes();
+  const chained = 'node .factory/hooks/factory-lock.mjs diagnose --verdict fix --note "x"; echo y > src/a.ts';
+  assert.equal(guard('Bash', { command: chained }, { agent_type: 'reviewer' }).decision, 'deny');
+  const noteWithSymbols = `node .factory/hooks/factory-lock.mjs diagnose --verdict fix --note 'use a > b; then retry'`;
+  assert.equal(guard('Bash', { command: noteWithSymbols }, { agent_type: 'reviewer' }).decision, 'allow');
+});
+
+test('push is caught with git options before the subcommand', () => {
+  failThreeTimes();
+  assert.equal(guard('Bash', { command: 'git -C . push' }).decision, 'deny');
+  assert.equal(guard('Bash', { command: 'git -c core.x=1 push origin HEAD' }).decision, 'deny');
+});
+
+test('agents cannot change the sensors that judge them, block or not', () => {
+  for (const p of ['factory.checks.json', '.factory/hooks/guard.mjs', '.claude/settings.json']) {
+    assert.equal(guard('Edit', { file_path: join(ws, p) }).decision, 'deny', p);
+  }
+  assert.equal(guard('Bash', { command: "sed -i 's/lint/true/' factory.checks.json" }).decision, 'deny');
+  assert.equal(guard('Bash', { command: 'echo {} > .claude/settings.json' }).decision, 'deny');
+  assert.equal(guard('Read', { file_path: join(ws, 'factory.checks.json') }).decision, 'allow');
+  // A project can protect more: e.g. its architecture rules.
+  writeFileSync(join(ws, 'factory.checks.json'), JSON.stringify({ checks: [{ name: 'x', command: 'true' }], protectedPaths: ['sheriff.config.ts'] }));
+  assert.equal(guard('Write', { file_path: join(ws, 'sheriff.config.ts'), content: '' }).decision, 'deny');
+  failThreeTimes();
+});
+
+test('read-only commands that only look suspicious are allowed', () => {
+  failThreeTimes();
+  for (const command of ['grep -n factory-lock README.md', 'git stash list', 'node -e "[1].map(x => x)"', 'npm test -- --reporter=dot']) {
+    assert.equal(guard('Bash', { command }).decision, 'allow', command);
+  }
+  assert.equal(guard('Bash', { command: 'npm run lint -- --fix' }).decision, 'deny');
 });
