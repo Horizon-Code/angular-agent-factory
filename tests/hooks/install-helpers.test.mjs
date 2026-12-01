@@ -5,7 +5,7 @@ import { proposeChecks } from '../../scripts/propose-checks.mjs';
 
 test('merge adds the factory hooks to empty settings', () => {
   const { settings, added } = mergeSettings({});
-  assert.deepEqual(added.sort(), ['PreToolUse', 'Stop', 'SubagentStop']);
+  assert.deepEqual(added.sort(), ['PreToolUse', 'SessionStart', 'Stop', 'SubagentStop']);
   assert.match(settings.hooks.Stop[0].hooks[0].command, /\.factory\/hooks\/stop\.mjs/);
   assert.equal(settings.hooks.PreToolUse[0].matcher, '*');
 });

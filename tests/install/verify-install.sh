@@ -59,9 +59,9 @@ for f in AGENTS.md WORKFLOW.md knowledge/angular/state.md templates/spec.md temp
   expect_file fresh ".factory/$f"
 done
 expect_file fresh specs
-for f in stop.mjs guard.mjs factory-lock.mjs lib/state.mjs; do expect_file fresh ".factory/hooks/$f"; done
+for f in session-start.mjs stop.mjs guard.mjs factory-lock.mjs lib/state.mjs; do expect_file fresh ".factory/hooks/$f"; done
 expect_file fresh factory.checks.json
-if json_has "$WORK/fresh/.claude/settings.json" '["Stop","SubagentStop","PreToolUse"].every(e => d.hooks[e].some(g => g.hooks.some(h => h.command.includes(".factory/hooks/"))))'; then
+if json_has "$WORK/fresh/.claude/settings.json" '["SessionStart","Stop","SubagentStop","PreToolUse"].every(e => d.hooks[e].some(g => g.hooks.some(h => h.command.includes(".factory/hooks/"))))'; then
   pass "fresh: settings.json has the stop hook and the guard"
 else
   fail "fresh: settings.json lacks the factory hooks"

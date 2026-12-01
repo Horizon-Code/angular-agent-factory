@@ -5,6 +5,7 @@
 //   .factory/state/            runtime state (git-ignored)
 //     attempts.json            failed stop attempts per branch
 //     last-check.json          fingerprint of the tree at the last check, per branch
+//     session-baseline.json    HEAD when the session started (SessionStart hook)
 //     lock.json                partial or total block, if any
 //     evidence/<id>/           HEAD, diff and sensor output at the moment of a block
 //   docs/sensor-log.md         one line per block or unlock (path configurable)
@@ -101,11 +102,22 @@ function git(dir, cmd) {
  * `ignore` leaves out files the factory itself writes (the sensor log).
  * `pristine`: HEAD is still the baseline and nothing is changed locally.
  */
+/** Called by the SessionStart hook: the HEAD the session started from. */
+export function recordSessionBaseline(dir, { keepExisting = false } = {}) {
+  const file = stateFile(dir, 'session-baseline.json');
+  if (keepExisting && existsSync(file)) return;
+  const head = git(dir, 'git rev-parse HEAD').trim();
+  if (head) writeJson(file, { head, at: new Date().toISOString() });
+}
+
 /**
- * The commit the agent's work is measured against: the merge-base with the
- * default branch if there is one, otherwise the HEAD first seen on this branch.
+ * The commit the agent's work is measured against: the HEAD the session started
+ * from (SessionStart hook); without it, the merge-base with the default branch;
+ * without that, the HEAD first seen on this branch.
  */
 export function baselineCommit(dir, branch) {
+  const session = readJson(stateFile(dir, 'session-baseline.json'), null);
+  if (session?.head) return session.head;
   for (const ref of ['origin/HEAD', 'origin/main', 'main', 'origin/master', 'master']) {
     const base = git(dir, `git merge-base HEAD ${ref}`).trim();
     if (base) return base;

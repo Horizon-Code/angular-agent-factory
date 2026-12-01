@@ -6,6 +6,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const FACTORY_HOOKS = {
+  SessionStart: {
+    marker: '.factory/hooks/session-start.mjs',
+    group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/session-start.mjs"' }] },
+  },
   Stop: { marker: '.factory/hooks/stop.mjs', group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"' }] } },
   SubagentStop: {
     marker: '.factory/hooks/stop.mjs',

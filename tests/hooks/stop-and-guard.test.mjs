@@ -312,3 +312,27 @@ test('read-only commands that only look suspicious are allowed', () => {
   }
   assert.equal(guard('Bash', { command: 'npm run lint -- --fix' }).decision, 'deny');
 });
+
+test('with a session baseline, work committed straight onto the default branch still counts', () => {
+  execSync('git checkout -q main', { cwd: ws });
+  assert.equal(run('session-start.mjs', { hook_event_name: 'SessionStart', source: 'startup' }).code, 0);
+  setCheck('fail');
+  execSync('git -c user.email=t@t -c user.name=t commit -qam "work on main"', { cwd: ws });
+  assert.match(stop().err, /attempt 1 of 3/);
+});
+
+test('with a session baseline and no default branch, committing before the first stop still counts', () => {
+  execSync('git branch -m main develop', { cwd: ws });
+  run('session-start.mjs', { hook_event_name: 'SessionStart', source: 'startup' });
+  setCheck('fail');
+  execSync('git -c user.email=t@t -c user.name=t commit -qam "work"', { cwd: ws });
+  assert.match(stop().err, /attempt 1 of 3/);
+});
+
+test('resuming a session keeps the original baseline', () => {
+  run('session-start.mjs', { hook_event_name: 'SessionStart', source: 'startup' });
+  setCheck('fail');
+  execSync('git -c user.email=t@t -c user.name=t commit -qam "work"', { cwd: ws });
+  run('session-start.mjs', { hook_event_name: 'SessionStart', source: 'resume' });
+  assert.match(stop().err, /attempt 1 of 3/);
+});

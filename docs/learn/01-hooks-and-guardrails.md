@@ -11,6 +11,7 @@ _Checked against Claude Code 2.1.333 and the [hooks reference](https://code.clau
 | `hooks/stop.mjs` on `Stop` and `SubagentStop` | Sensor at the moment an agent claims "done" | Agents say "tests pass" without running them. Exit code 2 on `Stop` keeps the agent working and feeds it the failure. | Run checks only in CI: same verdict, but minutes later and after a push. Keep CI anyway; the hook is the fast loop. |
 | `factory.checks.json` | The project declares its checks | The factory does not decide what "done" means for a project; it requires that the decision exists. `install.sh` proposes lint, type-check and fast tests from `package.json` and warns if there are none. | Hard-coding checks in the hook (what the lab's first version did): simpler, but every project edits the factory's script. |
 | Tree fingerprint (HEAD + diff + untracked) | Count changes, not turns | Without it, every chat turn on a red tree would be an "attempt": three questions and you are blocked. Only a changed tree is checked and counted, and code that was already red at the baseline (merge-base with the default branch) is not blamed on the agent; stopping again on unchanged red work does not get the agent out either. | Count every stop: simpler, and punishes the agent for code it never touched. |
+| `hooks/session-start.mjs` on `SessionStart` | Baseline taken before the agent acts | Records the HEAD the session started from, so "what did the agent change?" has an answer even if it commits before stopping or works straight on `main`. Kept on resume. Without it, the stop hook falls back to the merge-base with the default branch, then to the first HEAD it sees. | Merge-base only: fails when the agent commits onto the default branch, or the default branch has another name. |
 | Attempt counter per branch (max 3) | Bounded retries | An agent that cannot fix something tends to loop or to weaken the check. Three attempts, then a person-visible state. | Rely on `stop_hook_active`: it only tells you the agent is *already* continuing, so it allows one retry at most. |
 | Partial block → reviewer diagnosis → one extra attempt | Generator–verifier, with the verifier as the escalation step | A fresh-context reviewer often sees what the implementer cannot. It may grant one attempt, or escalate. It never writes code and never relaxes a rule. | Escalate straight to a person after 3 failures: safer, more interruptions. |
 | Total block, `unlock --cause agent\|spec\|sensor` | Human in the loop with a forced classification | Each unlock becomes data: was the agent wrong, the spec unclear, or the sensor itself wrong? That is how sensors improve. | A plain "unlock" button: faster, and you learn nothing. |
@@ -34,7 +35,7 @@ _Checked against Claude Code 2.1.333 and the [hooks reference](https://code.clau
 **See it work:**
 
 ```bash
-npm test                       # 21 scenarios: clean, 3 failures, diagnosis, extra attempt, total block, unlock
+npm test                       # 24 scenarios: clean, 3 failures, diagnosis, extra attempt, total block, unlock
 node .factory/hooks/factory-lock.mjs status    # in an installed workspace
 ```
 

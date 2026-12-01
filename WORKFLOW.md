@@ -16,7 +16,7 @@ How a request becomes a merged feature. Each step has one owner, one output and 
 
 ### The stop hook: up to three attempts, then a block
 
-The checks of the gate are not left to the agent's word. The project declares them in `factory.checks.json` (name and command of each; `install.sh` proposes a first list from `package.json`: lint, type-check, fast tests). When the implementer says it is done, the **stop hook** (`.factory/hooks/stop.mjs`) runs them.
+The checks of the gate are not left to the agent's word. The project declares them in `factory.checks.json` (name and command of each; `install.sh` proposes a first list from `package.json`: lint, type-check, fast tests). When the implementer says it is done, the **stop hook** (`.factory/hooks/stop.mjs`) runs them. A `SessionStart` hook records the commit the session started from: that is the baseline the agent's changes are measured against.
 
 | Situation | What happens |
 |---|---|
