@@ -16,6 +16,9 @@
 //   import { domainPurity } from './.factory/sensors/eslint-domain.mjs';
 //   export default [...domainPurity({ parser: tseslint.parser, root: import.meta.dirname })];
 //
+// Known residual: code that reaches the global object through the prototype chain
+// ([].constructor.constructor('return this')()) cannot be caught by a lint; the
+// reviewer and Sheriff remain.
 // Not enforced here (a convention, see knowledge/angular/domain-purity.md): reading
 // the clock or randomness (new Date(), Date.now(), Math.random()) inside the domain.
 import { readFileSync } from 'node:fs';
@@ -29,6 +32,7 @@ export const BROWSER_GLOBALS = [
   'parent',
   'frames',
   'eval',
+  'Function',
   'Request',
   'Response',
   'Headers',
@@ -129,6 +133,13 @@ export function domainPurity({ parser, root = process.cwd(), declaration = readD
       plugins: { factory: { rules: { 'domain-imports': domainImportsRule } } },
       rules: {
         'factory/domain-imports': ['error', { allowed: declaration.allowedImports }],
+        // An ambient declaration would hide a browser global from no-restricted-globals.
+        'no-restricted-syntax': [
+          'error',
+          { selector: 'VariableDeclaration[declare=true]', message: 'Ambient declarations are not allowed in the domain: they can hide browser globals.' },
+          { selector: 'TSDeclareFunction', message: 'Ambient declarations are not allowed in the domain: they can hide browser globals.' },
+          { selector: 'TSModuleDeclaration[kind="global"]', message: 'Global augmentations are not allowed in the domain.' },
+        ],
         'no-restricted-globals': [
           'error',
           ...BROWSER_GLOBALS.map((name) => ({ name, message: `'${name}' is a browser API. The domain is pure: receive the value as an argument instead.` })),
