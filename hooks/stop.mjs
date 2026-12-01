@@ -9,8 +9,10 @@
 // The guardrail that enforces the blocks is guard.mjs (PreToolUse).
 //
 // Only changes count: if the tree (HEAD + diff + untracked files) is the same as
-// at the last check, nothing is re-run or counted. So a question-and-answer turn
-// costs nothing, and a red tree the agent did not touch never blocks anyone.
+// at the last check, nothing is re-run. A red baseline (the merge-base with the
+// default branch, untouched) is never counted against the agent, so
+// question-and-answer turns cost nothing; but stopping again on unchanged red
+// work does not get the agent out either.
 // There is one block per workspace (not per branch).
 import {
   LOCK_CLI,
@@ -20,6 +22,7 @@ import {
   formatFailures,
   getAttempts,
   getLastCheck,
+  baselineCommit,
   logSensorEvent,
   projectDir,
   readChecks,
@@ -72,19 +75,18 @@ if (lock?.level === 'partial' && lock.phase === 'awaiting-diagnosis') {
   );
 }
 
-const tree = treeFingerprint(dir, [cfg.sensorLog]);
+const tree = treeFingerprint(dir, [cfg.sensorLog], baselineCommit(dir, branch));
 const last = getLastCheck(dir, branch);
 if (last?.fp === tree.fp) {
-  if (last.ok) letStop();
-  letStop(
-    lock?.phase === 'extra-attempt'
-      ? 'Nothing changed since the reviewer granted the extra attempt; it is still unused.'
-      : `Factory checks still failing on unchanged code (${last.names}); nothing new to check, not counted.`,
-  );
+  if (last.ok || !last.counted) letStop();
+  if (lock?.phase === 'extra-attempt') letStop('Nothing changed since the reviewer granted the extra attempt; it is still unused.');
+  if (input.stop_hook_active) letStop(`Factory checks still failing (${last.names}); nothing changed since the last check.`);
+  keepWorking(`Factory checks are still failing (${last.names}) and nothing changed since the last check. Fix them before finishing.`);
 }
 
 const result = runChecks(dir, cfg);
-setLastCheck(dir, branch, { fp: tree.fp, ok: result.ok, names: result.failed.map((f) => f.name).join(', '), at: new Date().toISOString() });
+const counted = !result.ok && !tree.pristine;
+setLastCheck(dir, branch, { fp: tree.fp, ok: result.ok, counted, names: result.failed.map((f) => f.name).join(', '), at: new Date().toISOString() });
 
 if (result.ok) {
   setAttempts(dir, branch, 0);
@@ -106,8 +108,8 @@ if (lock?.phase === 'extra-attempt') {
   letStop(`TOTAL BLOCK: the extra attempt failed.\n${output}\n\nOnly a person can lift it: ${LOCK_CLI} unlock --cause agent|spec|sensor --note "<why>"`);
 }
 
-if (!last && tree.pristine) {
-  letStop(`Factory checks fail on the committed code, before any change in this session (${names}). Not counted against the agent.\n${output}`);
+if (tree.pristine) {
+  letStop(`Factory checks fail on the baseline code, before any change by the agent (${names}). Not counted against it.\n${output}`);
 }
 
 const attempt = getAttempts(dir, branch) + 1;

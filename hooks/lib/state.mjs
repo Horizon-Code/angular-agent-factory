@@ -97,10 +97,28 @@ function git(dir, cmd) {
 
 /**
  * Fingerprint of what an agent could have changed: HEAD, the diff against it
- * and the untracked files (names and contents). `pristine` means no local changes.
+ * and the untracked files (names and contents).
  * `ignore` leaves out files the factory itself writes (the sensor log).
+ * `pristine`: HEAD is still the baseline and nothing is changed locally.
  */
-export function treeFingerprint(dir, ignore = []) {
+/**
+ * The commit the agent's work is measured against: the merge-base with the
+ * default branch if there is one, otherwise the HEAD first seen on this branch.
+ */
+export function baselineCommit(dir, branch) {
+  for (const ref of ['origin/HEAD', 'origin/main', 'main', 'origin/master', 'master']) {
+    const base = git(dir, `git merge-base HEAD ${ref}`).trim();
+    if (base) return base;
+  }
+  const seen = readJson(stateFile(dir, 'baseline.json'), {});
+  if (!seen[branch]) {
+    seen[branch] = git(dir, 'git rev-parse HEAD').trim();
+    writeJson(stateFile(dir, 'baseline.json'), seen);
+  }
+  return seen[branch];
+}
+
+export function treeFingerprint(dir, ignore = [], baseline = '') {
   const head = git(dir, 'git rev-parse HEAD').trim();
   const exclude = ignore.map((p) => ` ':(exclude)${p}'`).join('');
   const diff = git(dir, `git diff HEAD --binary -- .${exclude}`);
@@ -117,7 +135,7 @@ export function treeFingerprint(dir, ignore = []) {
       /* unreadable or a directory: the name is enough */
     }
   }
-  return { fp: hash.digest('hex'), pristine: diff === '' && untracked.length === 0 };
+  return { fp: hash.digest('hex'), pristine: head === baseline && diff === '' && untracked.length === 0 };
 }
 
 export function getLastCheck(dir, branch) {

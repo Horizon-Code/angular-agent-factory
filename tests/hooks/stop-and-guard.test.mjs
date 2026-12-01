@@ -22,7 +22,7 @@ function makeWorkspace({ checks } = {}) {
     JSON.stringify({ checks: checks ?? [{ name: 'Sandbox lint', command: 'node check.mjs' }], sensorLog: 'docs/sensor-log.md' }),
   );
   writeFileSync(join(dir, '.gitignore'), 'node_modules/\n.factory/state/\n');
-  execSync('git init -q -b feat/sandbox-thing && git add -A && git -c user.email=t@t -c user.name=t commit -qm init', { cwd: dir });
+  execSync('git init -q -b main && git add -A && git -c user.email=t@t -c user.name=t commit -qm init && git checkout -q -b feat/sandbox-thing', { cwd: dir });
   return dir;
 }
 
@@ -230,22 +230,31 @@ test('subagents other than the implementer are not held to the checks', () => {
   assert.equal(run('stop.mjs', { hook_event_name: 'SubagentStop', agent_type: 'implementer' }).code, 2);
 });
 
-test('an unchanged tree is not re-checked or counted (question-and-answer turns cost nothing)', () => {
+test('stopping again without changes neither re-counts nor lets the agent out', () => {
   setCheck('fail');
   assert.match(stop().err, /attempt 1 of 3/);
   const again = stop();
-  assert.equal(again.code, 0);
-  assert.match(again.err, /unchanged code/);
+  assert.equal(again.code, 2);
+  assert.match(again.err, /nothing changed since the last check/);
+  assert.equal(stop({ stop_hook_active: true }).code, 0, 'no endless loop');
   edit();
   assert.match(stop().err, /attempt 2 of 3/);
 });
 
-test('a red tree the agent did not touch is not counted against it', () => {
+test('committing the work before stopping does not skip the checks', () => {
   setCheck('fail');
-  execSync('git -c user.email=t@t -c user.name=t commit -qam "red on purpose"', { cwd: ws });
+  execSync('git -c user.email=t@t -c user.name=t commit -qam "work"', { cwd: ws });
+  assert.match(stop().err, /attempt 1 of 3/);
+});
+
+test('a red baseline the agent did not touch is not counted against it (question-and-answer turns)', () => {
+  execSync('git checkout -q main', { cwd: ws });
+  setCheck('fail');
+  execSync('git -c user.email=t@t -c user.name=t commit -qam "red on main"', { cwd: ws });
   const res = stop();
   assert.equal(res.code, 0);
-  assert.match(res.err, /before any change in this session/);
+  assert.match(res.err, /before any change by the agent/);
+  assert.equal(stop().code, 0);
   assert.equal(stop().code, 0);
   assert.equal(lock(), null);
 });

@@ -20,7 +20,7 @@ The checks of the gate are not left to the agent's word. The project declares th
 
 | Situation | What happens |
 |---|---|
-| Nothing changed since the last check | Nothing is re-run or counted (a question-and-answer turn costs nothing; code that was already red before the session is not blamed on the agent). |
+| Nothing changed since the last check | Nothing is re-run or counted (a question-and-answer turn costs nothing; code already red at the baseline — the merge-base with the default branch — is not blamed on the agent; stopping again on unchanged red work keeps the agent working). |
 | Checks pass | The agent may stop. The attempt counter for the branch goes back to 0. |
 | Failure 1 or 2 | The output goes back to the implementer, which keeps working. |
 | Failure 3 | **Partial block**: no edits, no push, no PR. The evidence (HEAD, diff, sensor output) is saved in `.factory/state/evidence/` and a line is written to the sensor log. |
