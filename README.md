@@ -27,9 +27,9 @@ flowchart BT
 
 | Layer | What it is | Source | Status |
 |---|---|---|---|
-| 0 · Standards | [`AGENTS.md`](AGENTS.md) as the contract every agent reads; skills in the open Agent Skills format; tools over MCP. Works in Claude Code, Codex, Cursor or Antigravity. | Open standards | `AGENTS.md` in place; skills format and MCP wiring in progress |
-| 1 · Process | Four roles with one job each, gates and hand-offs: [`WORKFLOW.md`](WORKFLOW.md). | Own, informed by Spec Kit and spec-driven practice | v0.1 |
-| 2 · Modern Angular | The official [Angular agent skills](https://angular.dev/ai/agent-skills) and the Angular CLI MCP server (`ng mcp`). Installed by `install.sh`, not duplicated; `AGENTS.md` keeps only house deltas. | Angular team | Adopted ([spike](https://github.com/Horizon-Code/angular-lab/blob/main/docs/spikes/2026-11-factory-layers.md)) |
+| 0 · Standards | [`AGENTS.md`](AGENTS.md) as the contract every agent reads; skills in the open Agent Skills format; the Angular CLI over MCP. **Portable:** the rules and the skills. **Claude Code only:** the orchestration — agent files with tool permissions, subagents in a clean context, hooks. | Open standards | In place |
+| 1 · Process | Four roles with one job each, gates, hand-offs, sensors in CI and a person accountable for every merge: [`WORKFLOW.md`](WORKFLOW.md). Stop hook with partial and total blocks. | Own, informed by Spec Kit and spec-driven practice | In place |
+| 2 · Modern Angular | The official [Angular agent skills](https://angular.dev/ai/agent-skills) and the Angular CLI MCP server (`ng mcp`). Installed by `install.sh`, not duplicated; `AGENTS.md` keeps only house deltas. Plus the factory's **pure domain** lint. | Angular team | Adopted ([spike](https://github.com/Horizon-Code/angular-lab/blob/main/docs/spikes/2026-11-factory-layers.md)) |
 | 3 · Enterprise Angular | Architecture as an executable contract: boundary rules loaded on demand ([template](templates/architecture-boundaries.md)), [Sheriff](https://github.com/softarc-consulting/sheriff) with provoked violations, stop hooks; plus five skills from [ng-agentic-skills](https://github.com/L-X-T/ng-agentic-skills) installed by name. See [what was adopted and why](#layer-3-what-was-adopted-and-why). | [Angular Architects](https://www.angulararchitects.io/) (Steyer, Thalhammer), credited | Adopted |
 | 4 · Hierarchical micro-frontends | The [`hierarchical-micro-frontends` skill](skills/hierarchical-micro-frontends/SKILL.md), loaded by the implementer and reviewer when a task touches federation: at most three levels split by routes, one runtime shared through DI, a manifest per host, `./routes` through one fail-soft helper, routes and menu from the manifest, and a decision procedure for state between micro-frontends (a proposal with defaults). Builds on [`lucamezzalira/mfe-skills`](https://github.com/lucamezzalira/mfe-skills) (MIT), installed alongside. **Sensors:** shared versions, storage ownership and shell-events lint, the contracts boundary in Sheriff (all provoked in CI), and a Playwright smoke test of the levels (one runtime copy, fail-soft with a remote down, stale data ignored). | Built here | Skill and sensors in v0.3; the smoke test's first real run is in the lab |
 | 5 · Agentic UI | A skill for bringing agents into Angular apps: AG-UI events, A2UI, human-in-the-loop interrupts before any irreversible action, a trusted BFF in front of the agent. | Built here | Arrives with the lab's first agentic flow |
@@ -69,12 +69,14 @@ flowchart LR
 | [`reviewer`](agents/reviewer.md) | The diff + the spec | Review notes, approve or request changes | The [review checklist](agents/reviewer.md#checklist) passes |
 | [`tester`](agents/tester.md) | The approved diff | E2E tests for the acceptance criteria | Every criterion has a passing test; unhappy paths included |
 
-The reviewer runs in a fresh context: it has not seen the implementer's reasoning, only the spec, the diff and the rules.
+The reviewer runs in a fresh context: it has not seen the implementer's reasoning, only the spec, the diff and the rules. It cannot write files (the tool enforces it), and it runs the sensors itself. **Example:** the lab's first feature, [`banking-review`](https://github.com/Horizon-Code/angular-lab/blob/main/specs/banking-review.md), went spec → implementer → independent reviewer → tester → PR; later features follow the same path against the lab's real server.
 
 ## What the agents know
 
 - [`AGENTS.md`](AGENTS.md) — the house rules every agent obeys.
-- [`knowledge/angular/`](knowledge/angular) — how we use signals, state, micro-frontends, testing and a pure domain, with the reasons.
+- [`knowledge/angular/`](knowledge/angular) — how we use state, micro-frontends, testing and a pure domain, with the reasons.
+- [`skills/`](skills) — the factory's own skill (layer 4); adopted skills are installed, not copied.
+- [`docs/learn/`](docs/learn) — one study note per concept: piece → concept → why → alternative, and interview questions.
 
 The factory contains **no industry knowledge**. Business rules — finance, health, anything — belong to the project that uses them and live in that project's own `AGENTS.md` and docs, which win over the factory's. [angular-lab](https://github.com/Horizon-Code/angular-lab/blob/main/AGENTS.md) is a worked example: its finance rules live there, not here.
 
@@ -88,7 +90,18 @@ npx degit Horizon-Code/angular-agent-factory .factory
 .factory/scripts/install.sh
 ```
 
-`install.sh` copies the agents into `.claude/agents/`, and `AGENTS.md`, `knowledge/` and `templates/` into `.factory/`, so your repo keeps a pinned, reviewable copy. Then add your project's own rules (app names, domain rules) to your root `AGENTS.md`.
+The installer is idempotent and never overwrites a file of yours: it merges into `.claude/settings.json` and `.mcp.json`, and creates templates only when they are missing. It ends with three lists: what it installed, what it left alone, and **what your project still has to declare** — the factory requires those decisions to exist; it does not make them for you.
+
+| It leaves | Where | What for |
+|---|---|---|
+| Four agents | `.claude/agents/` | spec-writer, implementer, reviewer (read-only), tester |
+| House rules, workflow, knowledge, templates, hooks, sensors | `.factory/` | A pinned, reviewable copy; update it with a PR |
+| Skills | `.claude/skills/` | `angular-developer` (Angular team), five from Angular Architects, `reviewing-mfe-boundaries` (Mezzalira), `hierarchical-micro-frontends` (this factory) |
+| Hooks | `.claude/settings.json` | Session baseline, stop hook (three attempts, then blocks), guard (enforces blocks, protects the sensors) |
+| Declarations (templates) | `factory.checks.json`, `sheriff.config.ts`, `factory.provocations.json`, `factory.domain.json`, `factory.federation.json`, `factory.levels.json`, `docs/architecture-boundaries.md`, `eslint.config.mjs` | What "done" means, your architecture table, its provoked violations, your domain paths and approved packages, your micro-frontend levels |
+| `ng mcp` | `.mcp.json` | The Angular CLI as an MCP server |
+
+Then add your project's own rules (app names, domain rules, how tests provoke failures) to your root `AGENTS.md`, and the factory's sensors to your CI.
 
 ## Principles
 
@@ -106,15 +119,18 @@ npx degit Horizon-Code/angular-agent-factory .factory
 - **A stop hook with blocks, not a polite reminder.** When an agent says it is done, the hook runs the checks the project declared. Three failures set a partial block (no edits, push or PR) and the reviewer diagnoses; a failed extra attempt sets a total block that only a person lifts, classifying the cause (agent / spec / sensor). See [WORKFLOW.md](WORKFLOW.md#2-implementation--implementer) and [docs/learn/01](docs/learn/01-hooks-and-guardrails.md). **Limit, said plainly:** the guard that enforces the block inspects shell commands with patterns, so a determined agent can get around it; CI on a protected branch is the backstop that does not depend on the agent's tool.
 - **The factory imposes three architecture rules; the project decides the rest.** An app never imports another app; the domain depends only on domain code; test support never reaches production. Everything else in the [Sheriff template](templates/sheriff.config.ts) is marked as an example to replace with the project's own decision, with its origin. Each rule is proven by a provoked violation that must make the sensor fail for the right reason ([docs/learn/02](docs/learn/02-sheriff-and-provoked-tests.md)).
 - **The domain is pure, and a lint proves it.** Inside the paths a project declares, the domain may not import Angular, RxJS or NgRx, use browser APIs, or depend on any package outside a closed, approved list. Rules that need the time receive it as data ([knowledge](knowledge/angular/domain-purity.md), [docs/learn/03](docs/learn/03-pure-domain.md)).
+- **Rules and skills are portable; orchestration is Claude Code.** `AGENTS.md` and the skills follow open formats any tool can read. The agents themselves are Claude Code agent files because the tool enforces what matters: the reviewer cannot write, each agent has its own model and a clean context, hooks run the sensors. Portability of the orchestration was weighed and set aside for v1 ([docs/learn/08](docs/learn/08-why-subagents-verify.md)).
+- **Nesting is allowed, narrowly.** Mezzalira treats micro-frontends inside micro-frontends as a smell; the factory allows depth 2 only as a vertical split by routes, where each level is a full host, never imports its parent and fails soft on its own ([skill](skills/hierarchical-micro-frontends/references/nesting.md)).
+- **State between micro-frontends is a proposal, and says so.** A decision procedure — what the data is, who owns it, where and when it is needed — picks the channel (backend, URL id, platform context, event, own storage). It ships with defaults and is marked as not yet validated against a set of real cases.
 - **Adopt, then specialise.** Generic Angular guidance comes from the Angular team's own skills and enterprise architecture from Angular Architects. The factory's own work is layers 4 and 5, where nothing equivalent is published for Angular.
 
 ## Status
 
-v0.2 (December 2026) — layers 0–3: CI, stop hook with blocks, Sheriff template with provoked violations, pure domain, and the Angular Architects adoptions above. Next: the layer-4 skill and sensors, driven by what the lab needs. Target for v1: layers 0–4 proven end to end on at least three lab features.
+v0.3 (December 2026) — layers 0–4 in place: CI, stop hook with blocks, Sheriff template with provoked violations, pure domain, the Angular Architects adoptions, and the hierarchical micro-frontends skill with its sensors. Not yet proven: the smoke test of the levels against a real federation build (first run requested from the lab). **v1** when layers 0–4 are proven end to end on three lab features built through the full workflow.
 
 ## Developing the factory
 
-The factory passes its own sensors before anything reaches `main`: [CI](.github/workflows/ci.yml) lints the shell and Node scripts, runs their tests, checks the Markdown links, and installs the factory into a workspace freshly generated by the Angular CLI — twice, to prove it is idempotent, and once more over a workspace with its own `.mcp.json`, hooks and `sheriff.config.ts`, to check it does not overwrite them. [`sandbox/`](sandbox) is a tiny workspace that is not a product, against which the factory's sensors and provoked violations run as they are added (today CI type-checks it). Study notes for each concept live in [`docs/learn/`](docs/learn).
+The factory passes its own sensors before anything reaches `main`: [CI](.github/workflows/ci.yml) lints the shell and Node scripts, runs their tests, checks the Markdown links, and installs the factory into a workspace freshly generated by the Angular CLI — twice, to prove it is idempotent, and once more over a workspace with its own `.mcp.json`, hooks and `sheriff.config.ts`, to check it does not overwrite them. [`sandbox/`](sandbox) is a tiny workspace that is not a product: CI type-checks it, runs Sheriff, the lints and the shared-versions check on it, provokes every declared violation (each must fail for the right reason) and probes the lints with known bypass attempts. Every finding of a sensor or of the independent reviewer goes to [`docs/sensor-log.md`](docs/sensor-log.md). Study notes for each concept live in [`docs/learn/`](docs/learn).
 
 ## License
 

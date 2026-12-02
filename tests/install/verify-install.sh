@@ -75,6 +75,11 @@ else
   fail "fresh: settings.json lacks the factory hooks"
 fi
 if grep -qxF '.factory/state/' "$WORK/fresh/.gitignore"; then pass "fresh: .factory/state/ is git-ignored"; else fail "fresh: .factory/state/ not in .gitignore"; fi
+if grep -q 'Still to declare by the project:' "$WORK/fresh.install.log" && grep -q 'Failure scenarios' "$WORK/fresh.install.log"; then
+  pass "fresh: the report lists what the project still has to declare"
+else
+  fail "fresh: no 'still to declare' report"
+fi
 if grep -q 'NO checks' "$WORK/fresh.install.log"; then
   pass "fresh: warns that no checks were found (ng new has no lint script)"
 else
