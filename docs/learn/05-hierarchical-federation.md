@@ -15,7 +15,7 @@ _Checked against Angular 22.3, `@angular-architects/native-federation` 22.3.0, `
 
 **Where it is:** `skills/hierarchical-micro-frontends/` (SKILL.md + `references/nesting.md`, `native-federation-v4.md`, `routes-from-manifest.md`), installed into `.claude/skills/`; `knowledge/angular/micro-frontends.md` is the summary.
 
-**See it work:** the lab runs three levels (`shell` → `finance-shell` → `finance-banking`) with this wiring; the smoke test that proves it at runtime comes with the layer-4 sensors.
+**See it work:** [angular-lab](https://github.com/Horizon-Code/angular-lab) runs three levels with this wiring; the smoke test that proves it at runtime comes with the layer-4 sensors.
 
 **Interview questions**
 

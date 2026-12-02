@@ -1,6 +1,6 @@
 # Native Federation v4, hierarchical
 
-_Checked against `@angular-architects/native-federation` 22.3.0 and `@softarc/native-federation` 4.12.0 · December 2026. v4 is based on import maps and resolves shared packages with semver compatibility._
+_Latest releases checked on npm in December 2026: `@angular-architects/native-federation` 22.3.0, `@softarc/native-federation` 4.12.0. The wiring below is the one running in angular-lab (22.2.x). v4 is based on import maps and resolves shared packages with semver compatibility._
 
 ## One runtime, shared through DI
 
@@ -25,7 +25,7 @@ export function bootstrap(federation: NativeFederationResult) {
 }
 ```
 
-`FEDERATION` is an `InjectionToken<NativeFederationResult>` in a shared library. A nested host never calls `initFederation()`: it injects the instance and registers the remotes it owns with `initRemoteEntry(url, name)`. Calling `initFederation()` a second time creates a second runtime, and "singletons" stop being single.
+`FEDERATION` is an `InjectionToken<NativeFederationResult>` in a shared library that every level may import (a contracts or util library; the loader helper usually lives next to it). A nested host never calls `initFederation()`: it injects the instance and registers the remotes it owns with `initRemoteEntry(url, name)`. Calling `initFederation()` a second time creates a second runtime, and "singletons" stop being single.
 
 `main.ts` of a level-2 app runs only when it is bootstrapped alone (inside the tree, the root loads its `./routes`, not its `main.ts`), so it may initialise its own runtime for standalone mode:
 

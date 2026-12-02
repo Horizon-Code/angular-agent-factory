@@ -25,7 +25,9 @@ export function routesFromManifest(entries: readonly RemoteEntryMeta[]): Routes 
   return entries.map((e) => ({
     path: e.path,
     title: e.label,
-    loadChildren: () => loadRemoteRoutes({ remoteName: e.name, area: e.label }),
+    // The entry comes from this host's manifest: an area shell's products are not in the
+    // bootstrapped app's manifest, so the helper must register them with initRemoteEntry.
+    loadChildren: () => loadRemoteRoutes({ remoteName: e.name, area: e.label, remoteEntry: async () => e.entry }),
   }));
 }
 ```

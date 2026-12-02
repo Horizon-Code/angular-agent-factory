@@ -67,6 +67,7 @@ expect_file fresh .factory/sensors/provoke.mjs
 expect_file fresh .factory/sensors/eslint-domain.mjs
 expect_file fresh factory.domain.json
 expect_file fresh docs/architecture-boundaries.md
+for f in factory.federation.json factory.levels.json .factory/sensors/shared-versions.mjs .factory/sensors/eslint-micro-frontends.mjs .factory/sensors/smoke-levels.spec.mjs; do expect_file fresh "$f"; done
 expect_file fresh eslint.config.mjs
 if json_has "$WORK/fresh/.claude/settings.json" '["SessionStart","Stop","SubagentStop","PreToolUse"].every(e => d.hooks[e].some(g => g.hooks.some(h => h.command.includes(".factory/hooks/"))))'; then
   pass "fresh: settings.json has the stop hook and the guard"

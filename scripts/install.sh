@@ -28,7 +28,7 @@ else
   echo "node not found: factory hooks and factory.checks.json were not installed." >&2
 fi
 # Architecture table (Sheriff) and its provoked violations: templates, never overwritten.
-for f in sheriff.config.ts factory.provocations.json factory.domain.json; do
+for f in sheriff.config.ts factory.provocations.json factory.domain.json factory.federation.json factory.levels.json; do
   if [ -e "$DEST/$f" ]; then
     echo "$f already exists; left unchanged."
   else
@@ -39,7 +39,7 @@ done
 if [ -f "$DEST/package.json" ] && ! grep -q '"@softarc/sheriff-core"' "$DEST/package.json"; then
   echo "To declare: npm i -D @softarc/sheriff-core and a \"lint:arch\": \"sheriff verify\" script in package.json."
 fi
-echo "Add to your CI: node .factory/sensors/provoke.mjs (provoked violations against your real configuration)."
+echo "Add to your CI: node .factory/sensors/provoke.mjs (provoked violations), node .factory/sensors/shared-versions.mjs (shared packages agree), and, with your apps running, npx playwright test .factory/sensors/smoke-levels.spec.mjs (smoke test of the levels)."
 
 # Architecture rules on demand: the boundaries document agents read before touching structure.
 if [ -e "$DEST/docs/architecture-boundaries.md" ]; then
