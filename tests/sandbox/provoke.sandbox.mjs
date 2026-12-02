@@ -110,6 +110,7 @@ test('the micro-frontend lint has no known way around it (storage and shell even
     'const w = window; export const c = w.localStorage;',
     'const { sessionStorage: s } = window; export const d = s;',
     "export const e = globalThis['localStorage'];",
+    'export const e2 = window[`sessionStorage`];',
   ];
   const shell = [
     "import { on } from '@sandbox/shared-util';",
@@ -120,14 +121,17 @@ test('the micro-frontend lint has no known way around it (storage and shell even
     'export const h = (n: string) => on(n, () => undefined);',
     "export const ok1 = on('shell:toast', () => undefined);",
     "export const ok2 = on('https://example.com', () => undefined);",
+    "import { of } from 'rxjs';",
+    'export const ok3 = of(1).subscribe((v) => v);',
+    'export const ok4 = of(1).subscribe({ next: (v) => v });',
   ];
   writeFileSync(join(dir, 'projects/alpha-shell/src/app/probe.ts'), app.join('\n') + '\n');
   writeFileSync(join(dir, 'projects/shell/src/app/probe.ts'), shell.join('\n') + '\n');
   const res = spawnSync('npx', ['--no', '--', 'eslint', '--format', 'json', 'projects/alpha-shell/src/app/probe.ts', 'projects/shell/src/app/probe.ts'], { cwd: dir, encoding: 'utf8' });
   const [appReport, shellReport] = JSON.parse(res.stdout);
   const appLines = new Set(appReport.messages.map((m) => m.line));
-  for (const n of [2, 3, 4, 5, 6]) assert.ok(appLines.has(n), `app line ${n} (${app[n - 1]}) should be an error`);
+  for (const n of [2, 3, 4, 5, 6, 7]) assert.ok(appLines.has(n), `app line ${n} (${app[n - 1]}) should be an error`);
   const shellLines = new Set(shellReport.messages.map((m) => m.line));
   for (const n of [3, 5, 6]) assert.ok(shellLines.has(n), `shell line ${n} (${shell[n - 1]}) should be an error`);
-  for (const n of [7, 8]) assert.ok(!shellLines.has(n), `shell line ${n} (${shell[n - 1]}) must pass`);
+  for (const n of [7, 8, 10, 11]) assert.ok(!shellLines.has(n), `shell line ${n} (${shell[n - 1]}) must pass`);
 });

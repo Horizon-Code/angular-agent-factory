@@ -14,7 +14,7 @@
 //   sourcePaths            globs of all application and library code
 //   storageWrappers        files allowed to touch storage (owned, flow-scoped keys)
 //   shellPaths             globs of the root shell's code
-//   subscribeFunctions     names of functions or methods that subscribe to an event (default: on, subscribe, listen, addEventListener)
+//   subscribeFunctions     names of functions or methods that subscribe to a named event (default: on, listen, addEventListener)
 //   platformEventPrefixes  event-name prefixes the shell may handle (default: ["shell:"])
 //
 // Usage in eslint.config.mjs:
@@ -24,7 +24,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const STORAGE = ['localStorage', 'sessionStorage'];
-const DEFAULT_SUBSCRIBE = ['on', 'subscribe', 'listen', 'addEventListener'];
+// Event-bus subscription names. Not 'subscribe': RxJS uses it for streams, not for named events.
+const DEFAULT_SUBSCRIBE = ['on', 'listen', 'addEventListener'];
 
 /** Reports a subscription whose event name is a string with a namespace that is not a platform prefix. */
 export const shellNoDomainEventsRule = {
@@ -78,6 +79,8 @@ export const shellNoDomainEventsRule = {
       CallExpression(node) {
         const fn = calleeName(node.callee);
         if (!subscribe.includes(fn) || node.arguments.length === 0) return;
+        const first = node.arguments[0];
+        if (['ArrowFunctionExpression', 'FunctionExpression', 'ObjectExpression', 'ArrayExpression'].includes(first.type)) return; // not an event name
         const name = resolve(node.arguments[0], context.sourceCode.getScope(node));
         if (name === null || name === undefined) {
           // DOM listeners with computed names are common and unrelated; only the event-bus calls must be checkable.
@@ -129,6 +132,7 @@ export function microFrontendRules({ parser, root = process.cwd(), declaration =
           'error',
           { selector: 'MemberExpression[property.name=/^(localStorage|sessionStorage)$/]', message: message('storage') },
           { selector: "MemberExpression[computed=true][property.value=/^(localStorage|sessionStorage)$/]", message: message('storage') },
+          { selector: "MemberExpression[computed=true][property.type='TemplateLiteral'][property.quasis.0.value.cooked=/^(localStorage|sessionStorage)$/]", message: message('storage') },
           { selector: 'ObjectPattern > Property[key.name=/^(localStorage|sessionStorage)$/]', message: message('storage') },
         ],
       },
