@@ -76,8 +76,8 @@ fi
 NG_AGENTIC_REV=cad26a3
 if command -v npx >/dev/null 2>&1; then
   for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store ng-verify-feature; do
-    npx -y skills add "https://github.com/L-X-T/ng-agentic-skills/tree/$NG_AGENTIC_REV" --skill "$skill" -p -y -a claude-code </dev/null || \
-      echo "Could not install the $skill skill; run: npx skills add https://github.com/L-X-T/ng-agentic-skills/tree/$NG_AGENTIC_REV --skill $skill" >&2
+    npx -y skills add "https://github.com/L-X-T/ng-agentic-skills/tree/$NG_AGENTIC_REV/.agents/skills" --skill "$skill" -p -y -a claude-code </dev/null || \
+      echo "Could not install the $skill skill; run: npx skills add https://github.com/L-X-T/ng-agentic-skills/tree/$NG_AGENTIC_REV/.agents/skills --skill $skill" >&2
   done
 fi
 MCP_HINT='add to .mcp.json under "mcpServers": "angular-cli": { "command": "npx", "args": ["-y", "@angular/cli", "mcp"] }'
