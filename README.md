@@ -17,7 +17,7 @@ The factory is organised in layers. It **adopts** what already exists (open stan
 ```mermaid
 flowchart BT
   L0["0 · Standards<br/>AGENTS.md · Agent Skills · MCP"]
-  L1["1 · Process<br/>spec → tasks → implement → independent review → test → human PR"]
+  L1["1 · Process<br/>spec → tasks → implement → independent review → test → PR (person accountable)"]
   L2["2 · Modern Angular<br/>official angular/skills + ng mcp (adopted)"]
   L3["3 · Enterprise Angular<br/>Angular Architects: skills, boundary rules, Sheriff, stop hooks (adopted)"]
   L4["4 · Hierarchical micro-frontends<br/>skill + sensors for Native Federation v4 (built here)"]
@@ -59,7 +59,7 @@ flowchart LR
   R -->|changes requested| I
   R -->|approved| T[Tester]
   T -->|failing case| I
-  T -->|green| PR[Pull request<br/>human review]
+  T -->|green| PR[Pull request<br/>person accountable · merge delegable]
 ```
 
 | Agent | Input | Output | Done when |
