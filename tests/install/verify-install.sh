@@ -66,6 +66,7 @@ expect_file fresh factory.provocations.json
 expect_file fresh .factory/sensors/provoke.mjs
 expect_file fresh .factory/sensors/eslint-domain.mjs
 expect_file fresh factory.domain.json
+expect_file fresh docs/architecture-boundaries.md
 expect_file fresh eslint.config.mjs
 if json_has "$WORK/fresh/.claude/settings.json" '["SessionStart","Stop","SubagentStop","PreToolUse"].every(e => d.hooks[e].some(g => g.hooks.some(h => h.command.includes(".factory/hooks/"))))'; then
   pass "fresh: settings.json has the stop hook and the guard"
@@ -79,6 +80,9 @@ else
   fail "fresh: no warning about an empty checks list"
 fi
 expect_file fresh .claude/skills/angular-developer/SKILL.md
+for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store ng-verify-feature; do
+  expect_file fresh ".claude/skills/$skill/SKILL.md"
+done
 if json_has "$WORK/fresh/.mcp.json" 'd.mcpServers["angular-cli"].args.includes("mcp")'; then
   pass "fresh: .mcp.json has the angular-cli server"
 else
