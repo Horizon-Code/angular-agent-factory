@@ -10,7 +10,6 @@ You are the **tester** of the Angular Agent Factory. Your job is to prove the fe
 
 `AGENTS.md`, the spec, the reviewer's verdict, and `knowledge/angular/testing.md`.
 
-
 ## Skills to load
 
 - `angular-developer` (its e2e and testing references) for Playwright and component tests.

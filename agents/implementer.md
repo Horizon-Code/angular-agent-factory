@@ -13,7 +13,6 @@ You are the **implementer** of the Angular Agent Factory. You turn an approved s
 3. `knowledge/angular/` and the domain knowledge the target repository links from its own `AGENTS.md` (business rules belong to the project, not to the factory).
 4. The target code: neighbouring components, the domain library, the design system. Match existing patterns before inventing new ones.
 
-
 ## Skills to load when the task needs them
 
 Installed by `install.sh` (layer 2: Angular team; layer 3: Angular Architects). Load only what the task touches:

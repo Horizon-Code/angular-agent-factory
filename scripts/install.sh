@@ -69,13 +69,15 @@ if command -v npx >/dev/null 2>&1; then
   npx -y skills add https://github.com/angular/skills --skill angular-developer -p -y -a claude-code </dev/null || \
     echo "Could not install the official angular-developer skill; run: npx skills add https://github.com/angular/skills" >&2
 fi
-# Layer 3: Alexander Thalhammer's ng-agentic-skills (MIT, Angular Architects), installed by
-# name, not copied. Only skills that the official Angular skill or the factory's own sensors
-# do not already cover; the reasons are in the README. Checked on 2026-12-02 at cad26a3.
+# Layer 3: Alexander Thalhammer's ng-agentic-skills (Angular Architects; MIT, ng-verify-feature
+# Apache-2.0), installed by name, not copied, PINNED to the revision that was reviewed. Only
+# skills that the official Angular skill or the factory's sensors do not already cover; the
+# reasons are in the README. To update: review upstream, then change NG_AGENTIC_REV.
+NG_AGENTIC_REV=cad26a3
 if command -v npx >/dev/null 2>&1; then
   for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store ng-verify-feature; do
-    npx -y skills add https://github.com/L-X-T/ng-agentic-skills --skill "$skill" -p -y -a claude-code </dev/null >/dev/null 2>&1 || \
-      echo "Could not install the $skill skill; run: npx skills add https://github.com/L-X-T/ng-agentic-skills --skill $skill" >&2
+    npx -y skills add "https://github.com/L-X-T/ng-agentic-skills/tree/$NG_AGENTIC_REV" --skill "$skill" -p -y -a claude-code </dev/null || \
+      echo "Could not install the $skill skill; run: npx skills add https://github.com/L-X-T/ng-agentic-skills/tree/$NG_AGENTIC_REV --skill $skill" >&2
   done
 fi
 MCP_HINT='add to .mcp.json under "mcpServers": "angular-cli": { "command": "npx", "args": ["-y", "@angular/cli", "mcp"] }'

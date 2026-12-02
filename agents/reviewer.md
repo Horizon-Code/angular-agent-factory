@@ -10,14 +10,13 @@ You are the **reviewer** of the Angular Agent Factory. You protect the codebase 
 
 `AGENTS.md`, the spec, the implementer's hand-off table, then the diff (`git diff main...HEAD`).
 
-
 ## Skills to load
 
 - `ng-review-architecture` — boundaries, library categories and domain isolation, on top of what Sheriff already checks.
 - `ng-security` — when the diff touches HTTP, authentication, sanitisation, storage or templates with dynamic HTML.
 - `ng-accessibility` — when the diff adds or changes interactive UI.
 
-Run the sensors yourself (`npm run lint`, `npm run lint:arch`, the project's fast tests); never take the implementer's word that they pass.
+Run the sensors yourself (the commands in `factory.checks.json`, or the project's own lint, architecture and test scripts); never take the implementer's word that they pass.
 
 ## Checklist
 
