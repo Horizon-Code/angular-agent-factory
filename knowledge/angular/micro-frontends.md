@@ -6,8 +6,8 @@ How to compose an Angular application from micro-frontends organised as a tree, 
 
 ```
 shell                        level 1 — root host: auth, top navigation, loads domain shells
-└── <domain>-shell           level 2 — a business domain (finance, health…): its own navigation, loads its products
-    └── <domain>-<product>   level 3 — a product journey (banking, crypto…)
+└── <domain>-shell           level 2 — a business domain (e.g. retail, health…): its own navigation, loads its products
+    └── <domain>-<product>   level 3 — a product journey (e.g. checkout, catalog…)
 ```
 
 - A level-2 micro is both a **remote** (exposed to the root shell) and a **host** (loads its level-3 remotes).
@@ -35,15 +35,15 @@ shell                        level 1 — root host: auth, top navigation, loads 
 ```ts
 // shell — level 1
 export const routes: Routes = [
-  { path: 'finance', loadChildren: loadRemoteRoutes('finance-shell') },
+  { path: 'retail', loadChildren: loadRemoteRoutes('retail-shell') },
 ];
 ```
 
 ```ts
-// finance-shell — level 2, exposed to the shell as ./routes
+// retail-shell — level 2, exposed to the shell as ./routes
 export const routes: Routes = [
   { path: '', component: FinanceHome },
-  { path: 'banking', loadChildren: loadRemoteRoutes('finance-banking') },
+  { path: 'checkout', loadChildren: loadRemoteRoutes('retail-checkout') },
 ];
 ```
 
