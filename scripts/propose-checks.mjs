@@ -20,7 +20,13 @@ const CANDIDATES = [
  * weak point — say so to the person reviewing the proposal.
  */
 export function checkCommand(name, body) {
-  if (typeof body === 'string' && body.trim() && !/[;&|<>`$]|\bnpm\b|\bnpx\b|\bnode\b/.test(body)) return `npx --no -- ${body.trim()}`;
+  const simple =
+    typeof body === 'string' &&
+    body.trim() &&
+    !/[;&|<>`$]/.test(body) && // compound or with substitutions
+    !/^\s*[A-Za-z_][A-Za-z0-9_]*=/.test(body) && // starts with an env assignment
+    !/^\s*(npm|npx|node|yarn|pnpm|bun|nx|turbo|lerna)\b/.test(body); // another runner
+  if (simple) return `npx --no -- ${body.trim()}`;
   return `npm run --silent ${name}`;
 }
 

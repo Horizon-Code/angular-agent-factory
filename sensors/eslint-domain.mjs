@@ -71,7 +71,7 @@ export const domainImportsRule = {
     const allowed = context.options[0]?.allowed ?? [];
     const check = (node, name) => {
       if (name.includes('node_modules')) return context.report({ node, messageId: 'nodeModules', data: { name } });
-      if (/\.(spec|test)(\.[cm]?tsx?)?$/.test(name)) return context.report({ node, messageId: 'testCode', data: { name } });
+      if (/\.(spec|test)(\.|$)/.test(name)) return context.report({ node, messageId: 'testCode', data: { name } });
       if (name.startsWith('.') || name.startsWith('/')) return;
       if (matchesAny(name, FRAMEWORK_IMPORTS)) context.report({ node, messageId: 'framework', data: { name } });
       else if (!matchesAny(name, allowed)) context.report({ node, messageId: 'notApproved', data: { name } });
@@ -130,7 +130,7 @@ export function domainPurity({ parser, root = process.cwd(), declaration = readD
       name: 'factory/domain-purity',
       files: declaration.domainPaths,
       // Tests of the domain may use test tooling; they are not domain code.
-      ignores: ['**/*.spec.*', '**/*.test.*'],
+      ignores: ['**/*.{spec,test}.{ts,tsx,mts,cts}'],
       languageOptions: { parser, sourceType: 'module' },
       // No eslint-disable comments inside the domain: an agent must not switch the sensor off.
       linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' },

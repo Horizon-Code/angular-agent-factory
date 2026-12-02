@@ -37,7 +37,17 @@ test('checks are proposed from lint, typecheck and fast test scripts only', () =
     checks.map((c) => c.command),
     ['npx --no -- eslint .', 'npx --no -- sheriff verify', 'npx --no -- tsc', 'npx --no -- vitest'],
   );
-  assert.equal(proposeChecks({ scripts: { lint: 'eslint . && prettier --check .' } })[0].command, 'npm run --silent lint');
+  for (const body of ['eslint . && prettier --check .', 'NODE_ENV=test vitest run', 'yarn lint', 'pnpm -r lint', 'nx run-many -t lint']) {
+    assert.equal(proposeChecks({ scripts: { lint: body } })[0].command, 'npm run --silent lint', body);
+  }
   assert.deepEqual(proposeChecks({ scripts: { build: 'ng build' } }), []);
   assert.deepEqual(proposeChecks(undefined), []);
+});
+
+test('merge brings an older factory stop hook up to the current timeout', () => {
+  const old = { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"' }] }] } };
+  const { settings, added } = mergeSettings(old);
+  assert.ok(added.includes('Stop'));
+  assert.equal(settings.hooks.Stop.length, 1);
+  assert.ok(settings.hooks.Stop[0].hooks[0].timeout > 300);
 });

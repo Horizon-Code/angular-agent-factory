@@ -33,7 +33,16 @@ export function mergeSettings(settings) {
       throw new Error(`hooks.${event} in .claude/settings.json is not a list; left unchanged. Add the factory hooks by hand.`);
     }
     const groups = out.hooks[event] ?? [];
-    const present = groups.some((g) => (g.hooks ?? []).some((h) => typeof h.command === 'string' && h.command.includes(marker)));
+    const ours = groups.flatMap((g) => g.hooks ?? []).filter((h) => typeof h.command === 'string' && h.command.includes(marker));
+    const present = ours.length > 0;
+    // Older installs: bring the factory's own entries up to the current timeout.
+    const wanted = group.hooks[0].timeout;
+    for (const h of ours) {
+      if (wanted && h.timeout !== wanted) {
+        h.timeout = wanted;
+        if (!added.includes(event)) added.push(event);
+      }
+    }
     if (!present) {
       groups.push(structuredClone(group));
       added.push(event);
