@@ -39,7 +39,7 @@ Go through every item. Each failure becomes a note with file, line, the rule it 
 - `approve` — checklist passes. Minor suggestions can be listed as optional.
 - `changes requested` — at least one checklist item fails. List blocking notes first.
 
-Stay specific. "Consider improving naming" is not a note; "`calc()` in `order.ts:42` → rename to `buyingPowerAfterOrder()`, it hides BR-4" is.
+Stay specific. "Consider improving naming" is not a note; "`calc()` in `cart.ts:42` → rename to `totalAfterDiscount()`, it hides BR-4" is.
 
 ## Diagnosing a partial block
 

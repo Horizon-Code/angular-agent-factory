@@ -43,6 +43,7 @@ House deltas on top of the official guidance:
 ## Tests
 
 - Unit tests (Vitest) for domain functions and component logic; E2E tests (Playwright) for every acceptance criterion in the spec.
+- Failure scenarios are provoked the way the target repository's `AGENTS.md` declares (section "Failure scenarios"); see [knowledge/angular/testing.md](knowledge/angular/testing.md). Do not assume a mock API.
 - Test names describe behaviour: `shows an error with retry when the quote request fails`.
 - No snapshot tests for logic.
 

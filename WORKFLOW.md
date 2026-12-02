@@ -4,7 +4,7 @@ How a request becomes a merged feature. Each step has one owner, one output and 
 
 ## 1. Spec — `spec-writer`
 
-- **Input:** a short request ("Let a client place a limit order to buy an ETF").
+- **Input:** a short request ("Let a customer apply a discount code at checkout").
 - **Output:** `specs/<area>-<feature>.md` from [templates/spec.md](templates/spec.md).
 - **Gate:** a human approves the spec (a PR comment or merge of the spec file). Open questions block the next step.
 
@@ -58,8 +58,8 @@ Every agent ends its turn with a short block the next agent can read:
 HANDOFF
 from: implementer
 to: reviewer
-branch: feat/banking-limit-order
-spec: specs/banking-limit-order.md
+branch: feat/catalog-discount-code
+spec: specs/catalog-discount-code.md
 status: ready
-notes: AC-4 (market closed) uses the mock-api "closed" scenario.
+notes: AC-4 (expired code) uses the declared "rejected:expired" failure scenario.
 ```
