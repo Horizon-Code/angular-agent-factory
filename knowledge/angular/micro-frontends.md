@@ -42,7 +42,7 @@ export const routes: Routes = [
 ```ts
 // retail-shell — level 2, exposed to the shell as ./routes
 export const routes: Routes = [
-  { path: '', component: FinanceHome },
+  { path: '', component: RetailHome },
   { path: 'checkout', loadChildren: loadRemoteRoutes('retail-checkout') },
 ];
 ```
