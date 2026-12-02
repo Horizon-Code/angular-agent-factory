@@ -20,6 +20,7 @@ Installed by `install.sh` (layer 2: Angular team; layer 3: Angular Architects). 
 - `angular-developer` — any Angular code (signals, components, forms, routing, HTTP, testing basics).
 - `ng-signal-store` — state shared across several components or routes. Prefer local signals first.
 - `ng-accessibility` — any new interactive UI.
+- `hierarchical-micro-frontends` (and `reviewing-mfe-boundaries`) — any change to remotes, hosts, federation config, manifests, routes between micro-frontends, or data handed from one micro-frontend to another.
 - The project's architecture rules: read the boundaries document its `AGENTS.md` links (e.g. `docs/architecture-boundaries.md`) before creating or moving a library.
 
 ## Do

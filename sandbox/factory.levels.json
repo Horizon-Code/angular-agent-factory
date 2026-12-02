@@ -1,0 +1,46 @@
+{
+  "$comment": "Sandbox example for the smoke test of the levels. The sandbox has no federation build, so CI only lists the tests (npx playwright test --list); the real run happens in projects such as angular-lab. The sharedPackages pattern must match the main bundle of each shared package in your build output only (check dist/: secondary entry points such as rxjs-interop have their own bundles).",
+  "baseUrl": "http://localhost:4200",
+  "levels": [
+    {
+      "name": "shell",
+      "path": "/",
+      "expectText": "shell"
+    },
+    {
+      "name": "alpha-shell",
+      "path": "/alpha",
+      "expectText": "total"
+    },
+    {
+      "name": "alpha-catalog",
+      "path": "/alpha/catalog",
+      "expectText": "catalog line"
+    }
+  ],
+  "sharedPackages": [
+    {
+      "name": "@angular/core",
+      "pattern": "/_angular_core[.-][^/_]*\\.js$"
+    }
+  ],
+  "remoteDown": [
+    {
+      "remote": "alpha-shell",
+      "requestPattern": "localhost:4201",
+      "path": "/alpha",
+      "expectFallbackText": "could not be loaded",
+      "expectStillText": "shell"
+    }
+  ],
+  "staleData": [
+    {
+      "path": "/alpha/catalog",
+      "storage": "session",
+      "key": "alpha.catalog.selected",
+      "value": "STALE-PRODUCT",
+      "readyText": "catalog line",
+      "mustNotShowText": "STALE-PRODUCT"
+    }
+  ]
+}

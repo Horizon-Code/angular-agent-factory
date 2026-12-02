@@ -67,6 +67,7 @@ expect_file fresh .factory/sensors/provoke.mjs
 expect_file fresh .factory/sensors/eslint-domain.mjs
 expect_file fresh factory.domain.json
 expect_file fresh docs/architecture-boundaries.md
+for f in factory.federation.json factory.levels.json .factory/sensors/shared-versions.mjs .factory/sensors/eslint-micro-frontends.mjs .factory/sensors/smoke-levels.spec.mjs; do expect_file fresh "$f"; done
 expect_file fresh eslint.config.mjs
 if json_has "$WORK/fresh/.claude/settings.json" '["SessionStart","Stop","SubagentStop","PreToolUse"].every(e => d.hooks[e].some(g => g.hooks.some(h => h.command.includes(".factory/hooks/"))))'; then
   pass "fresh: settings.json has the stop hook and the guard"
@@ -80,9 +81,10 @@ else
   fail "fresh: no warning about an empty checks list"
 fi
 expect_file fresh .claude/skills/angular-developer/SKILL.md
-for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store ng-verify-feature; do
+for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store ng-verify-feature reviewing-mfe-boundaries hierarchical-micro-frontends; do
   expect_file fresh ".claude/skills/$skill/SKILL.md"
 done
+expect_file fresh .claude/skills/hierarchical-micro-frontends/references/state-between-micro-frontends.md
 [ -e "$WORK/fresh/.claude/skills/ng-security/SKILL.md" ] || { echo "--- install log ---" >&2; cat "$WORK/fresh.install.log" >&2; }
 # Upstream drift is reported, not failed: it is outside the PR author's control.
 grep -E 'NOTE: .*changed upstream|match the revision' "$WORK/fresh.install.log" || true

@@ -13,6 +13,7 @@ You are the **reviewer** of the Angular Agent Factory. You protect the codebase 
 ## Skills to load
 
 - `ng-review-architecture` — boundaries, library categories and domain isolation, on top of what Sheriff already checks.
+- `hierarchical-micro-frontends` and `reviewing-mfe-boundaries` — when the diff touches federation, manifests, routes between micro-frontends or data that crosses them.
 - `ng-security` — when the diff touches HTTP, authentication, sanitisation, storage or templates with dynamic HTML.
 - `ng-accessibility` — when the diff adds or changes interactive UI.
 
@@ -36,6 +37,12 @@ Go through every item. Each failure becomes a note with file, line, the rule it 
 - [ ] Follows the official Angular guidance for the repo's version (`ng mcp` → `get_best_practices`): standalone, signal inputs/outputs, `inject()`, built-in control flow with `track`, OnPush explicit only below v22.
 - [ ] No manual subscriptions without cleanup; no `any`.
 - [ ] No cross-micro-frontend imports; shared code comes from `libs/shared`.
+
+**Micro-frontends** (when the diff touches federation or crosses micro-frontends; load `hierarchical-micro-frontends` and `reviewing-mfe-boundaries`)
+- [ ] Rules H1–H9 of the skill hold: one runtime, manifest per host, `./routes` through the shared helper, routes and menu from the manifest, fail soft.
+- [ ] Data crossing micro-frontends matches the spec's entry and exit contracts; no shared store, no reading another micro's storage, no domain data in the platform context.
+- [ ] The domain is pure; the rules the project declared in `docs/architecture-boundaries.md` hold.
+- [ ] No new `eslint-disable` comments that switch off a factory sensor (storage ownership, shell events, domain purity).
 
 **Quality**
 - [ ] Names say what things do; no dead code or commented-out code.

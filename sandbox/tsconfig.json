@@ -19,6 +19,12 @@
       ],
       "@sandbox/alpha-testing": [
         "./libs/alpha/testing/src/index.ts"
+      ],
+      "@sandbox/shared-contracts": [
+        "./libs/shared/contracts/src/index.ts"
+      ],
+      "@sandbox/shared-util": [
+        "./libs/shared/util/src/index.ts"
       ]
     }
   },

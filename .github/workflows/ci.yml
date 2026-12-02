@@ -55,6 +55,12 @@ jobs:
         run: npm run lint
       - name: Architecture (Sheriff)
         run: npm run lint:arch
+      - name: Shared versions
+        run: npm run check:shared
+      - name: Smoke test of the levels loads (listed, not run; no federation build here)
+        run: npx playwright test --list
+        env:
+          NODE_PRESERVE_SYMLINKS: 1
       - name: Provoked violations
         run: node ../sensors/provoke.mjs
       - name: Tests of the sensors against the sandbox

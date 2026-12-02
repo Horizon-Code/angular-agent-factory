@@ -108,6 +108,60 @@
       "append": "declare namespace localStorage { const getItem: (k: string) => string }\nexport const provoked = localStorage.getItem('limit');",
       "sensor": "npm run --silent lint",
       "expect": "limit\\.ts[\\s\\S]*Ambient declarations are not allowed"
+    },
+    {
+      "id": "app-reads-storage-directly",
+      "rule": "Storage is touched only through an owned wrapper",
+      "origin": "factory layer 4 (state between micro-frontends)",
+      "file": "projects/alpha-shell/src/app/app.ts",
+      "append": "export const provoked = sessionStorage.getItem('checkout.product');",
+      "sensor": "npm run --silent lint",
+      "expect": "alpha-shell/src/app/app\\.ts[\\s\\S]*Direct sessionStorage access"
+    },
+    {
+      "id": "app-reads-storage-through-window",
+      "rule": "Storage is touched only through an owned wrapper",
+      "origin": "factory layer 4",
+      "file": "projects/beta-shell/src/app/app.ts",
+      "append": "export const provoked = window.localStorage.getItem('x');",
+      "sensor": "npm run --silent lint",
+      "expect": "beta-shell/src/app/app\\.ts[\\s\\S]*Direct (localStorage|storage) access"
+    },
+    {
+      "id": "shell-subscribes-to-domain-event",
+      "rule": "The root shell subscribes to platform events only",
+      "origin": "Mezzalira, mfe-skills rule 4",
+      "file": "projects/shell/src/app/app.ts",
+      "append": "export const provoked = on('alpha:lineAdded', () => undefined);",
+      "sensor": "npm run --silent lint",
+      "expect": "shell/src/app/app\\.ts[\\s\\S]*'alpha:lineAdded', a domain event"
+    },
+    {
+      "id": "contracts-import-domain",
+      "rule": "The contracts library holds types and tokens only: no domain code",
+      "origin": "factory layer 4 (contracts convention)",
+      "file": "libs/shared/contracts/src/lib/platform-context.ts",
+      "append": "import { lineTotal } from '@sandbox/alpha-domain';\nexport const provoked = lineTotal;",
+      "sensor": "npm run --silent lint:arch",
+      "expect": "libs/shared/contracts/src/lib/platform-context\\.ts[\\s\\S]*from tag (type:contracts|area:shared)"
+    },
+    {
+      "id": "app-reads-storage-via-document",
+      "rule": "Storage is touched only through an owned wrapper",
+      "origin": "factory layer 4",
+      "file": "projects/alpha-shell/src/app/app.ts",
+      "append": "import { DOCUMENT, inject as injectToken } from '@angular/core';\nexport const provoked = () => injectToken(DOCUMENT).defaultView?.localStorage.getItem('x');",
+      "sensor": "npm run --silent lint",
+      "expect": "alpha-shell/src/app/app\\.ts[\\s\\S]*Direct storage access"
+    },
+    {
+      "id": "shell-subscribes-to-domain-event-constant",
+      "rule": "The root shell subscribes to platform events only",
+      "origin": "Mezzalira, mfe-skills rule 4",
+      "file": "projects/shell/src/app/app.ts",
+      "append": "const EVENTS = { lineAdded: 'alpha:lineAdded' } as const;\nexport const provoked = on(EVENTS.lineAdded, () => undefined);",
+      "sensor": "npm run --silent lint",
+      "expect": "shell/src/app/app\\.ts[\\s\\S]*'alpha:lineAdded', a domain event"
     }
   ]
 }

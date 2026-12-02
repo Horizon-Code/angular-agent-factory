@@ -16,7 +16,7 @@ cp "$SRC"/agents/*.md "$DEST/.claude/agents/"
 
 if [ "$SRC" != "$DEST/.factory" ]; then
   mkdir -p "$DEST/.factory"
-  cp -R "$SRC/knowledge" "$SRC/templates" "$SRC/hooks" "$SRC/sensors" "$SRC/AGENTS.md" "$SRC/WORKFLOW.md" "$DEST/.factory/"
+  cp -R "$SRC/knowledge" "$SRC/templates" "$SRC/hooks" "$SRC/sensors" "$SRC/skills" "$SRC/AGENTS.md" "$SRC/WORKFLOW.md" "$DEST/.factory/"
 fi
 
 # Stop hook (sensor) and guard (guardrail): merged into .claude/settings.json without
@@ -28,7 +28,7 @@ else
   echo "node not found: factory hooks and factory.checks.json were not installed." >&2
 fi
 # Architecture table (Sheriff) and its provoked violations: templates, never overwritten.
-for f in sheriff.config.ts factory.provocations.json factory.domain.json; do
+for f in sheriff.config.ts factory.provocations.json factory.domain.json factory.federation.json factory.levels.json; do
   if [ -e "$DEST/$f" ]; then
     echo "$f already exists; left unchanged."
   else
@@ -39,7 +39,7 @@ done
 if [ -f "$DEST/package.json" ] && ! grep -q '"@softarc/sheriff-core"' "$DEST/package.json"; then
   echo "To declare: npm i -D @softarc/sheriff-core and a \"lint:arch\": \"sheriff verify\" script in package.json."
 fi
-echo "Add to your CI: node .factory/sensors/provoke.mjs (provoked violations against your real configuration)."
+echo "Add to your CI: node .factory/sensors/provoke.mjs (provoked violations), node .factory/sensors/shared-versions.mjs (shared packages agree), and, with your apps running, npx playwright test .factory/sensors/smoke-levels.spec.mjs (smoke test of the levels)."
 
 # Architecture rules on demand: the boundaries document agents read before touching structure.
 if [ -e "$DEST/docs/architecture-boundaries.md" ]; then
@@ -79,8 +79,16 @@ if command -v npx >/dev/null 2>&1; then
     npx -y skills add https://github.com/L-X-T/ng-agentic-skills --skill "$skill" -p -y -a claude-code </dev/null || \
       echo "Could not install the $skill skill; run: npx skills add https://github.com/L-X-T/ng-agentic-skills --skill $skill" >&2
   done
+  # Layer 4 builds on Luca Mezzalira's boundary rules (mfe-skills, MIT): installed by name too.
+  npx -y skills add https://github.com/lucamezzalira/mfe-skills --skill reviewing-mfe-boundaries -p -y -a claude-code </dev/null || \
+    echo "Could not install reviewing-mfe-boundaries; run: npx skills add https://github.com/lucamezzalira/mfe-skills --skill reviewing-mfe-boundaries" >&2
   if command -v node >/dev/null 2>&1; then node "$SRC/scripts/check-skill-drift.mjs" "$DEST" || true; fi
 fi
+
+# Layer 4: the factory's own skill (hierarchical micro-frontends). Factory-owned: refreshed on every run.
+mkdir -p "$DEST/.claude/skills"
+rm -rf "$DEST/.claude/skills/hierarchical-micro-frontends"
+cp -R "$SRC/skills/hierarchical-micro-frontends" "$DEST/.claude/skills/hierarchical-micro-frontends"
 MCP_HINT='add to .mcp.json under "mcpServers": "angular-cli": { "command": "npx", "args": ["-y", "@angular/cli", "mcp"] }'
 if [ ! -f "$DEST/.mcp.json" ]; then
   cat > "$DEST/.mcp.json" <<'JSON'

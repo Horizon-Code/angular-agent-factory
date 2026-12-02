@@ -1,0 +1,10 @@
+{
+  "$comment": "Layer-4 declarations (angular-agent-factory). versionStrategy/packageJsonFiles/shared: shared-versions sensor. sourcePaths/storageWrappers/shellPaths/platformEventPrefixes: micro-frontend lint.",
+  "versionStrategy": "exact",
+  "packageJsonFiles": ["package.json"],
+  "shared": ["@angular/core", "@angular/common", "@angular/router", "rxjs"],
+  "sourcePaths": ["projects/**/*.ts", "libs/**/*.ts"],
+  "storageWrappers": ["libs/shared/util/src/lib/owned-storage.ts"],
+  "shellPaths": ["projects/shell/src/**/*.ts"],
+  "platformEventPrefixes": ["shell:"]
+}
