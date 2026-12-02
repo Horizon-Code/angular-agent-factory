@@ -19,7 +19,7 @@ flowchart BT
   L0["0 · Standards<br/>AGENTS.md · Agent Skills · MCP"]
   L1["1 · Process<br/>spec → tasks → implement → independent review → test → human PR"]
   L2["2 · Modern Angular<br/>official angular/skills + ng mcp (adopted)"]
-  L3["3 · Enterprise Angular<br/>Angular Architects: harness, Sheriff, ArchUnitTS, stop hooks (adopted)"]
+  L3["3 · Enterprise Angular<br/>Angular Architects: skills, boundary rules, Sheriff, stop hooks (adopted)"]
   L4["4 · Hierarchical micro-frontends<br/>skill + sensors for Native Federation v4 (built here)"]
   L5["5 · Agentic UI<br/>AG-UI / A2UI, human confirmation, BFF (built here, later)"]
   L0 --> L1 --> L2 --> L3 --> L4 --> L5
@@ -30,9 +30,25 @@ flowchart BT
 | 0 · Standards | [`AGENTS.md`](AGENTS.md) as the contract every agent reads; skills in the open Agent Skills format; tools over MCP. Works in Claude Code, Codex, Cursor or Antigravity. | Open standards | `AGENTS.md` in place; skills format and MCP wiring in progress |
 | 1 · Process | Four roles with one job each, gates and hand-offs: [`WORKFLOW.md`](WORKFLOW.md). | Own, informed by Spec Kit and spec-driven practice | v0.1 |
 | 2 · Modern Angular | The official [Angular agent skills](https://angular.dev/ai/agent-skills) and the Angular CLI MCP server (`ng mcp`). Installed by `install.sh`, not duplicated; `AGENTS.md` keeps only house deltas. | Angular team | Adopted ([spike](https://github.com/Horizon-Code/angular-lab/blob/main/docs/spikes/2026-11-factory-layers.md)) |
-| 3 · Enterprise Angular | Architecture as an executable contract: boundary rules loaded on demand, [Sheriff](https://github.com/softarc-consulting/sheriff) in lint, stop hooks that run the checks when an agent finishes. | [Angular Architects](https://www.angulararchitects.io/) (Steyer, Thalhammer), credited | Planned |
+| 3 · Enterprise Angular | Architecture as an executable contract: boundary rules loaded on demand ([template](templates/architecture-boundaries.md)), [Sheriff](https://github.com/softarc-consulting/sheriff) with provoked violations, stop hooks; plus five skills from [ng-agentic-skills](https://github.com/L-X-T/ng-agentic-skills) installed by name. See [what was adopted and why](#layer-3-what-was-adopted-and-why). | [Angular Architects](https://www.angulararchitects.io/) (Steyer, Thalhammer), credited | Adopted |
 | 4 · Hierarchical micro-frontends | A skill the implementer and reviewer receive when a task touches federation (one runtime shared through DI, a manifest per level, `./routes` only, fail-soft loading), plus sensors: boundaries per level, a smoke test that boots all three levels, shared-version checks. Boundary rules start from [`lucamezzalira/mfe-skills`](https://github.com/lucamezzalira/mfe-skills) (MIT). | Built here | Knowledge in [`knowledge/angular/micro-frontends.md`](knowledge/angular/micro-frontends.md); skill and sensors in progress |
 | 5 · Agentic UI | A skill for bringing agents into Angular apps: AG-UI events, A2UI, human-in-the-loop interrupts before any irreversible action, a trusted BFF in front of the agent. | Built here | Arrives with the lab's first agentic flow |
+
+## Layer 3: what was adopted and why
+
+Checked against the primary sources on 2026-12-02. Adopted by installation or as a pattern, never copied without a licence; anything already covered by the official Angular skill or by the factory's own sensors is not duplicated.
+
+| Piece | Source | Decision | Why |
+|---|---|---|---|
+| Boundary rules on demand | Manfred Steyer, *AI-Assisted Coding: Architecture as an Executable Contract* (Jun 2026) | **Adopted as a pattern** | `AGENTS.md` keeps the red lines; `docs/architecture-boundaries.md` holds the detail and is read before structural changes. Installed from [a template](templates/architecture-boundaries.md). His example repository has no licence, so nothing is copied from it. |
+| Sheriff | Softarc / Angular Architects | **Adopted** (layer 3 template, three universal rules) | The boundary sensor, with provoked violations ([docs/learn/02](docs/learn/02-sheriff-and-provoked-tests.md)). |
+| Stop hooks | Steyer (same article) | **Adopted and extended** | Ours adds three attempts, partial and total blocks and a guard ([docs/learn/01](docs/learn/01-hooks-and-guardrails.md)). |
+| `ng-review-architecture`, `ng-security`, `ng-accessibility`, `ng-signal-store`, `ng-verify-feature` | Alexander Thalhammer, ng-agentic-skills (MIT; `ng-verify-feature` Apache-2.0 via Vercel) | **Adopted** (installed by name; reviewed at `cad26a3`) | Review procedures and topics the official skill does not cover in depth: architecture review, security, accessibility, NgRx Signal Store, verifying acceptance criteria in a running browser. The skills CLI cannot pin a commit and upstream has no tags, so the installer warns when an installed skill differs from the reviewed one. |
+| `ng-forms`, `ng-testing`, `create-e2e-tests`, `ng-data-access` | Thalhammer | Not adopted | The official `angular-developer` skill already covers Signal Forms, testing, e2e and HTTP/resources. |
+| Process skills (brainstorming, review council, issue-to-PR, plan execution…) | Thalhammer (some from obra/superpowers, mattpocock/skills) | Not adopted | The factory's process is layer 1 (spec → implementer → independent reviewer → tester); a second process would compete with it. |
+| Style guide and its review skill | Thalhammer | Not adopted | A style guide is the project's choice (it ships with the author's own prefix); the factory imposes none. |
+| Tag-based architecture tests (tsarch / ArchUnitTS) | Steyer uses tsarch (last release Dec 2024); [ArchUnitTS](https://github.com/LukasNiessen/ArchUnitTS) is active (2.5.5, Nov 2026) | Not installed; **ArchUnitTS recommended** when needed | They express project rules Sheriff cannot (e.g. "only stores call data-access clients"). Those are the project's decisions, not universal ones; a project that adds them declares a check and a provocation like any other sensor. |
+| Detective (MCP) | Angular Architects (2.1.2, Jun 2026) | Not installed by default | Useful for coupling and hotspot analysis, but it runs as a server and its MCP tools include a write operation on its config. Projects can add it to `.mcp.json` when they want forensic reviews. |
 
 ## How a feature is built (layer 1)
 
@@ -94,7 +110,7 @@ npx degit Horizon-Code/angular-agent-factory .factory
 
 ## Status
 
-v0.1 — layer 1 (four agents, workflow, templates) and the Angular knowledge base. Next: adopt layers 2–3 and build the layer-4 skill and sensors, driven by what the lab needs. Target for v1: layers 0–4 proven end to end on at least three lab features. Under consideration: a `migrator` agent (Angular upgrades, NgModule → standalone), added only when the lab needs it.
+v0.2 (December 2026) — layers 0–3: CI, stop hook with blocks, Sheriff template with provoked violations, pure domain, and the Angular Architects adoptions above. Next: the layer-4 skill and sensors, driven by what the lab needs. Target for v1: layers 0–4 proven end to end on at least three lab features.
 
 ## Developing the factory
 

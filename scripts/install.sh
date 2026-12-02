@@ -41,6 +41,15 @@ if [ -f "$DEST/package.json" ] && ! grep -q '"@softarc/sheriff-core"' "$DEST/pac
 fi
 echo "Add to your CI: node .factory/sensors/provoke.mjs (provoked violations against your real configuration)."
 
+# Architecture rules on demand: the boundaries document agents read before touching structure.
+if [ -e "$DEST/docs/architecture-boundaries.md" ]; then
+  echo "docs/architecture-boundaries.md already exists; left unchanged."
+else
+  mkdir -p "$DEST/docs"
+  cp "$SRC/templates/architecture-boundaries.md" "$DEST/docs/architecture-boundaries.md"
+  echo "Created docs/architecture-boundaries.md: replace the EXAMPLE parts and link it from your AGENTS.md."
+fi
+
 # Domain purity lint: an ESLint config only if the workspace has none.
 if ls "$DEST"/eslint.config.* >/dev/null 2>&1 || ls "$DEST"/.eslintrc* >/dev/null 2>&1; then
   echo "ESLint config found; add the domain-purity block yourself: import { domainPurity } from './.factory/sensors/eslint-domain.mjs' (see .factory/templates/eslint.config.mjs)."
@@ -59,6 +68,18 @@ fi
 if command -v npx >/dev/null 2>&1; then
   npx -y skills add https://github.com/angular/skills --skill angular-developer -p -y -a claude-code </dev/null || \
     echo "Could not install the official angular-developer skill; run: npx skills add https://github.com/angular/skills" >&2
+fi
+# Layer 3: Alexander Thalhammer's ng-agentic-skills (Angular Architects; MIT, ng-verify-feature
+# Apache-2.0), installed by name, not copied. Only skills that the official Angular skill or the
+# factory's sensors do not already cover; the reasons are in the README. NOT pinned: the skills
+# CLI clones by branch or tag and upstream has no tags. check-skill-drift.mjs warns when the
+# installed SKILL.md differs from the revision the factory reviewed (cad26a3).
+if command -v npx >/dev/null 2>&1; then
+  for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store ng-verify-feature; do
+    npx -y skills add https://github.com/L-X-T/ng-agentic-skills --skill "$skill" -p -y -a claude-code </dev/null || \
+      echo "Could not install the $skill skill; run: npx skills add https://github.com/L-X-T/ng-agentic-skills --skill $skill" >&2
+  done
+  if command -v node >/dev/null 2>&1; then node "$SRC/scripts/check-skill-drift.mjs" "$DEST" || true; fi
 fi
 MCP_HINT='add to .mcp.json under "mcpServers": "angular-cli": { "command": "npx", "args": ["-y", "@angular/cli", "mcp"] }'
 if [ ! -f "$DEST/.mcp.json" ]; then

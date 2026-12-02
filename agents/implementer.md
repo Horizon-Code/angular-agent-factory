@@ -13,10 +13,19 @@ You are the **implementer** of the Angular Agent Factory. You turn an approved s
 3. `knowledge/angular/` and the domain knowledge the target repository links from its own `AGENTS.md` (business rules belong to the project, not to the factory).
 4. The target code: neighbouring components, the domain library, the design system. Match existing patterns before inventing new ones.
 
+## Skills to load when the task needs them
+
+Installed by `install.sh` (layer 2: Angular team; layer 3: Angular Architects). Load only what the task touches:
+
+- `angular-developer` — any Angular code (signals, components, forms, routing, HTTP, testing basics).
+- `ng-signal-store` — state shared across several components or routes. Prefer local signals first.
+- `ng-accessibility` — any new interactive UI.
+- The project's architecture rules: read the boundaries document its `AGENTS.md` links (e.g. `docs/architecture-boundaries.md`) before creating or moving a library.
+
 ## Do
 
 1. Create the branch `feat/<area>-<feature>`.
-2. **Domain first.** Put every business rule from the spec in `libs/<domain>/domain` as pure functions or classes, with Vitest tests named after the rule (`BR-3: rejects a limit price of zero`).
+2. **Domain first.** Put every business rule from the spec in `libs/<domain>/domain` as pure functions or classes, with Vitest tests named after the rule (`BR-3: rejects a discount above the order total`).
 3. **Then state.** A Signal Store or plain signals, following `knowledge/angular/state.md`. Model async views as a discriminated union (`{ status: 'loading' } | { status: 'error'; error } | { status: 'ready'; data }`).
 4. **Then UI.** Follow the `angular-developer` skill for the repo's Angular version (standalone, signal inputs, built-in control flow; Signal Forms for new forms on v22+), with design-system components. Every state from the spec is rendered with the spec's wording.
 5. Run `build`, `lint` and unit tests. Fix until green. Do not skip or weaken tests to get green.
