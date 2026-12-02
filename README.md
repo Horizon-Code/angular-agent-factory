@@ -97,7 +97,7 @@ npx degit Horizon-Code/angular-agent-factory .factory
 3. **Sensors over promises.** A rule that can be checked by a tool is checked by a tool, not by asking the agent.
 4. **Adopt before building.** Official skills and proven practices first; the factory only writes what does not exist.
 5. **The frontend informs, the backend decides.** Client-side checks guide the user; the server has the final word.
-6. **Humans merge.** Every change ends in a pull request a person is accountable for.
+6. **A person is accountable for every merge.** Every change ends in a pull request. The person merges it, or delegates the merge in writing when the independent reviewer approved and every sensor is green on a protected `main`; under that delegation an agent may merge, never with a red check ([WORKFLOW](WORKFLOW.md#6-pull-request-and-merge--a-person-is-accountable)).
 
 ### Decisions worth reading
 
