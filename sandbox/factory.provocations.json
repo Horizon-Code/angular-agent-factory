@@ -162,6 +162,16 @@
       "append": "const EVENTS = { lineAdded: 'alpha:lineAdded' } as const;\nexport const provoked = on(EVENTS.lineAdded, () => undefined);",
       "sensor": "npm run --silent lint",
       "expect": "shell/src/app/app\\.ts[\\s\\S]*'alpha:lineAdded', a domain event"
+    },
+    {
+      "id": "domain-imports-test-code",
+      "universal": "domain-has-no-framework",
+      "rule": "Domain code never imports specs or test helpers",
+      "origin": "factory \u00b7 universal 2 (requested by angular-lab)",
+      "file": "libs/alpha/domain/src/lib/line-total.ts",
+      "append": "import { fixture } from './line-total.spec';\nexport const provoked = fixture;",
+      "sensor": "npm run --silent lint",
+      "expect": "line-total\\.ts[\\s\\S]*is test code"
     }
   ]
 }

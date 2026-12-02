@@ -5,16 +5,20 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// Stop hooks run every declared check in sequence (each up to factory.checks.json → timeoutSeconds,
+// 300 s by default). The hooks reference documents 600 s as the default command timeout;
+// set it explicitly and higher, so a slow suite is reported by the stop hook instead of killed.
+const STOP_TIMEOUT = 900;
 export const FACTORY_HOOKS = {
   SessionStart: {
     marker: '.factory/hooks/session-start.mjs',
     group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/session-start.mjs"' }] },
   },
-  Stop: { marker: '.factory/hooks/stop.mjs', group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"' }] } },
+  Stop: { marker: '.factory/hooks/stop.mjs', group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"', timeout: STOP_TIMEOUT }] } },
   SubagentStop: {
     marker: '.factory/hooks/stop.mjs',
     // No matcher: stop.mjs itself ignores every subagent except the implementer.
-    group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"' }] },
+    group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"', timeout: STOP_TIMEOUT }] },
   },
   PreToolUse: { marker: '.factory/hooks/guard.mjs', group: { matcher: '*', hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/guard.mjs"' }] } },
 };
@@ -29,7 +33,16 @@ export function mergeSettings(settings) {
       throw new Error(`hooks.${event} in .claude/settings.json is not a list; left unchanged. Add the factory hooks by hand.`);
     }
     const groups = out.hooks[event] ?? [];
-    const present = groups.some((g) => (g.hooks ?? []).some((h) => typeof h.command === 'string' && h.command.includes(marker)));
+    const ours = groups.flatMap((g) => g.hooks ?? []).filter((h) => typeof h.command === 'string' && h.command.includes(marker));
+    const present = ours.length > 0;
+    // Older installs: bring the factory's own entries up to the current timeout.
+    const wanted = group.hooks[0].timeout;
+    for (const h of ours) {
+      if (wanted && h.timeout !== wanted) {
+        h.timeout = wanted;
+        if (!added.includes(event)) added.push(event);
+      }
+    }
     if (!present) {
       groups.push(structuredClone(group));
       added.push(event);

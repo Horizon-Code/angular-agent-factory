@@ -92,12 +92,15 @@ test('the domain lint has no known way around it', async () => {
     'declare namespace sessionStorage { const getItem: (k: string) => string }',
     'declare class document {}',
     'declare enum fetch { A }',
+    "import { x } from './rules.spec.js';",
+    "import { y } from './rules.spec.impl';",
+    'export const keep2 = [x, y];',
   ];
   writeFileSync(join(dir, 'libs/alpha/domain/src/lib/probe.ts'), probe.join('\n') + '\n');
   const res = spawnSync('npx', ['--no', '--', 'eslint', '--format', 'json', 'libs/alpha/domain/src/lib/probe.ts'], { cwd: dir, encoding: 'utf8' });
   const [report] = JSON.parse(res.stdout);
   const lines = new Set(report.messages.map((m) => m.line));
-  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 18, 19, 20]) assert.ok(lines.has(n), `line ${n} (${probe[n - 1]}) should be an error`);
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 18, 19, 20, 21, 22]) assert.ok(lines.has(n), `line ${n} (${probe[n - 1]}) should be an error`);
 });
 
 test('the micro-frontend lint has no known way around it (storage and shell events)', async () => {
