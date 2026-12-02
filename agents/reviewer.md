@@ -42,6 +42,7 @@ Go through every item. Each failure becomes a note with file, line, the rule it 
 - [ ] Rules H1–H9 of the skill hold: one runtime, manifest per host, `./routes` through the shared helper, routes and menu from the manifest, fail soft.
 - [ ] Data crossing micro-frontends matches the spec's entry and exit contracts; no shared store, no reading another micro's storage, no domain data in the platform context.
 - [ ] The domain is pure; the rules the project declared in `docs/architecture-boundaries.md` hold.
+- [ ] No new `eslint-disable` comments that switch off a factory sensor (storage ownership, shell events, domain purity).
 
 **Quality**
 - [ ] Names say what things do; no dead code or commented-out code.

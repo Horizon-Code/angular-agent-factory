@@ -1,5 +1,9 @@
 // Layer-4 lint sensors for state between micro-frontends, as an ESLint flat config.
 //
+// Limit, said plainly: an `eslint-disable` comment switches these rules off for a line;
+// inline configuration stays on for application code (it is off only in the domain).
+// The reviewer's checklist covers disable comments.
+//
 //   1. Storage ownership: no direct localStorage / sessionStorage outside the owned
 //      wrappers the project declares (a value left in storage and read by another
 //      flow is the classic stale-data bug).
@@ -36,20 +40,51 @@ export const shellNoDomainEventsRule = {
     ],
     messages: {
       domainEvent: "The shell subscribes to '{{name}}', a domain event. The shell handles platform requests only ({{prefixes}}); domain events are for micro-frontends in the same view.",
+      unresolved: 'The shell subscribes to an event whose name the sensor cannot resolve. Use a string literal, a const, or a property of a const object of event names.',
     },
   },
   create(context) {
     const subscribe = context.options[0]?.subscribe ?? DEFAULT_SUBSCRIBE;
     const prefixes = context.options[0]?.platformPrefixes ?? ['shell:'];
+    const EVENT_NAME = /^[a-z][a-z0-9-]*:[A-Za-z][\w:.-]*$/; // 'area:somethingHappened', not 'https://…'
     const calleeName = (callee) =>
       callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' && callee.property.type === 'Identifier' ? callee.property.name : null;
-    const literal = (arg) =>
-      arg?.type === 'Literal' && typeof arg.value === 'string' ? arg.value : arg?.type === 'TemplateLiteral' && arg.expressions.length === 0 ? arg.quasis[0].value.cooked : null;
+    const literal = (node) =>
+      node?.type === 'Literal' && typeof node.value === 'string' ? node.value : node?.type === 'TemplateLiteral' && node.expressions.length === 0 ? node.quasis[0].value.cooked : null;
+    const findConst = (scope, name) => {
+      for (let s = scope; s; s = s.upper) {
+        const v = s.set.get(name);
+        if (v) {
+          const def = v.defs[0];
+          return def?.type === 'Variable' && def.parent?.kind === 'const' ? def.node.init : undefined;
+        }
+      }
+      return undefined;
+    };
+    const unwrap = (n) => (n && (n.type === 'TSAsExpression' || n.type === 'TSSatisfiesExpression') ? unwrap(n.expression) : n);
+    // Resolves a literal, a const holding a literal, or a property of a const object literal (EVENTS.added).
+    const resolve = (node, scope) => {
+      const direct = literal(node);
+      if (direct !== null) return direct;
+      if (node?.type === 'Identifier') return literal(unwrap(findConst(scope, node.name)));
+      if (node?.type === 'MemberExpression' && !node.computed && node.object.type === 'Identifier' && node.property.type === 'Identifier') {
+        const obj = unwrap(findConst(scope, node.object.name));
+        const prop = obj?.type === 'ObjectExpression' && obj.properties.find((p) => p.type === 'Property' && !p.computed && (p.key.name ?? p.key.value) === node.property.name);
+        return prop ? literal(unwrap(prop.value)) : null;
+      }
+      return null;
+    };
     return {
       CallExpression(node) {
-        if (!subscribe.includes(calleeName(node.callee))) return;
-        const name = literal(node.arguments[0]);
-        if (name && name.includes(':') && !prefixes.some((p) => name.startsWith(p))) {
+        const fn = calleeName(node.callee);
+        if (!subscribe.includes(fn) || node.arguments.length === 0) return;
+        const name = resolve(node.arguments[0], context.sourceCode.getScope(node));
+        if (name === null || name === undefined) {
+          // DOM listeners with computed names are common and unrelated; only the event-bus calls must be checkable.
+          if (fn !== 'addEventListener') context.report({ node, messageId: 'unresolved' });
+          return;
+        }
+        if (EVENT_NAME.test(name) && !prefixes.some((p) => name.startsWith(p))) {
           context.report({ node, messageId: 'domainEvent', data: { name, prefixes: prefixes.join(', ') } });
         }
       },
@@ -88,9 +123,13 @@ export function microFrontendRules({ parser, root = process.cwd(), declaration =
       languageOptions: { parser, sourceType: 'module' },
       rules: {
         'no-restricted-globals': ['error', ...STORAGE.map((name) => ({ name, message: message(name) }))],
-        'no-restricted-properties': [
+        // Any '.localStorage' / '.sessionStorage' (window, globalThis, inject(DOCUMENT).defaultView, an alias…)
+        // and destructuring them out of an object.
+        'no-restricted-syntax': [
           'error',
-          ...['window', 'globalThis', 'self'].flatMap((object) => STORAGE.map((property) => ({ object, property, message: message(property) }))),
+          { selector: 'MemberExpression[property.name=/^(localStorage|sessionStorage)$/]', message: message('storage') },
+          { selector: "MemberExpression[computed=true][property.value=/^(localStorage|sessionStorage)$/]", message: message('storage') },
+          { selector: 'ObjectPattern > Property[key.name=/^(localStorage|sessionStorage)$/]', message: message('storage') },
         ],
       },
     },

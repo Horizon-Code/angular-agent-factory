@@ -16,14 +16,23 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-/** The version a package.json resolves for a package: from the lock file if present, else the declared range. */
+/**
+ * The version a package.json resolves for a package: from the nearest npm lock file
+ * (its own, or the workspace root's), else the declared range. pnpm and yarn lock
+ * files are not read: with them, only ranges are compared and patch drift is invisible.
+ */
 export function resolvedVersion(packageJsonPath, name) {
   const dir = dirname(packageJsonPath);
-  const lock = join(dir, 'package-lock.json');
-  if (existsSync(lock)) {
-    const data = JSON.parse(readFileSync(lock, 'utf8'));
-    const v = data.packages?.[`node_modules/${name}`]?.version;
-    if (v) return { version: v, source: 'lock' };
+  for (let d = dir; ; d = dirname(d)) {
+    const lock = join(d, 'package-lock.json');
+    if (existsSync(lock)) {
+      const data = JSON.parse(readFileSync(lock, 'utf8'));
+      const rel = dir.slice(d.length + 1);
+      const v = (rel && data.packages?.[`${rel}/node_modules/${name}`]?.version) || data.packages?.[`node_modules/${name}`]?.version;
+      if (v) return { version: v, source: 'lock' };
+      break;
+    }
+    if (dirname(d) === d) break;
   }
   const pkg = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
   const range = pkg.dependencies?.[name] ?? pkg.devDependencies?.[name] ?? pkg.peerDependencies?.[name];
@@ -38,11 +47,15 @@ export function disagreements(root, declaration) {
   if (!['exact', 'semver-major'].includes(strategy)) throw new Error(`versionStrategy must be "exact" or "semver-major", not "${strategy}".`);
   const files = (declaration.packageJsonFiles ?? ['package.json']).map((f) => resolve(root, f));
   const out = [];
+  const rangesOnly = disagreements.rangesOnly = new Set();
   for (const name of declaration.shared ?? []) {
     const versions = {};
     for (const file of files) {
       const r = resolvedVersion(file, name);
-      if (r) versions[file.slice(root.length + 1) || file] = r.version;
+      if (r) {
+        versions[file.slice(root.length + 1) || file] = r.version;
+        if (r.source === 'range') rangesOnly.add(name);
+      }
     }
     const values = Object.values(versions).map((v) => (strategy === 'exact' ? v : major(v)));
     if (new Set(values).size > 1) out.push({ name, versions });
@@ -67,6 +80,9 @@ if (process.argv[1] && resolve(process.argv[1]).endsWith('shared-versions.mjs'))
   if (bad.length) {
     console.error(`${bad.length} shared package(s) disagree under the "${declaration.versionStrategy ?? 'exact'}" strategy.`);
     process.exit(1);
+  }
+  if (disagreements.rangesOnly.size) {
+    console.log(`Note: no npm lock file found for ${[...disagreements.rangesOnly].join(', ')}; declared ranges were compared, so patch drift is not visible.`);
   }
   console.log(`Shared versions agree (${declaration.shared.length} packages, ${(declaration.packageJsonFiles ?? ['package.json']).length} build(s)).`);
 }

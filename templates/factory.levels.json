@@ -1,5 +1,5 @@
 {
-  "$comment": "Smoke test of the micro-frontend levels (angular-agent-factory). Start your apps, then: npx playwright test .factory/sensors/smoke-levels.spec.mjs. Root level first, deepest last; replace every value with your own.",
+  "$comment": "Smoke test of the micro-frontend levels (angular-agent-factory). Start your apps, then: npx playwright test .factory/sensors/smoke-levels.spec.mjs. Root level first, deepest last; replace every value with your own. The sharedPackages pattern must match the main bundle of each shared package in your build output only (check dist/: secondary entry points such as rxjs-interop have their own bundles).",
   "baseUrl": "http://localhost:4200",
   "levels": [
     {
@@ -21,7 +21,7 @@
   "sharedPackages": [
     {
       "name": "@angular/core",
-      "pattern": "angular_core"
+      "pattern": "/_angular_core[.-][^/_]*\\.js$"
     }
   ],
   "remoteDown": [

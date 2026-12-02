@@ -27,7 +27,7 @@ test.describe('factory · micro-frontend levels', () => {
   test('one copy of each shared package across all levels', async ({ page }) => {
     const loaded = new Set();
     page.on('response', (res) => {
-      if (res.request().resourceType() === 'script') loaded.add(new URL(res.url()).pathname);
+      if (res.request().resourceType() === 'script') loaded.add(res.url()); // full URL: the same file from two origins is two copies
     });
     const deepest = cfg.levels[cfg.levels.length - 1];
     await page.goto(url(deepest.path));
