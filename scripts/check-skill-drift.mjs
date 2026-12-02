@@ -14,6 +14,8 @@ export const REVIEWED = {
   'ng-accessibility': 'c811bc73f6870ea5',
   'ng-signal-store': 'e52c4e9fc9ec0ed4',
   'ng-verify-feature': '6a8ad885a298c0ff',
+  // lucamezzalira/mfe-skills at 7379320 (2026-09-22), reviewed on 2026-12-02.
+  'reviewing-mfe-boundaries': 'b7c33090a164baa3',
 };
 
 export function drift(workspace) {
@@ -30,7 +32,7 @@ export function drift(workspace) {
 if (process.argv[1]?.endsWith('check-skill-drift.mjs')) {
   const changed = drift(process.argv[2] ?? process.cwd());
   if (changed.length) {
-    console.log(`NOTE: ${changed.join(', ')} changed upstream since the factory reviewed them (cad26a3). Read the diff before relying on them, or tell the factory to re-review.`);
+    console.log(`NOTE: ${changed.join(', ')} changed upstream since the factory reviewed them. Read the diff before relying on them, or tell the factory to re-review.`);
   } else {
     console.log('Layer-3 skills match the revision the factory reviewed.');
   }

@@ -80,9 +80,10 @@ else
   fail "fresh: no warning about an empty checks list"
 fi
 expect_file fresh .claude/skills/angular-developer/SKILL.md
-for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store ng-verify-feature; do
+for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store ng-verify-feature reviewing-mfe-boundaries hierarchical-micro-frontends; do
   expect_file fresh ".claude/skills/$skill/SKILL.md"
 done
+expect_file fresh .claude/skills/hierarchical-micro-frontends/references/state-between-micro-frontends.md
 [ -e "$WORK/fresh/.claude/skills/ng-security/SKILL.md" ] || { echo "--- install log ---" >&2; cat "$WORK/fresh.install.log" >&2; }
 # Upstream drift is reported, not failed: it is outside the PR author's control.
 grep -E 'NOTE: .*changed upstream|match the revision' "$WORK/fresh.install.log" || true
