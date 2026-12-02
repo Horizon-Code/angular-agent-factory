@@ -84,6 +84,8 @@ for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store
   expect_file fresh ".claude/skills/$skill/SKILL.md"
 done
 [ -e "$WORK/fresh/.claude/skills/ng-security/SKILL.md" ] || { echo "--- install log ---" >&2; cat "$WORK/fresh.install.log" >&2; }
+# Upstream drift is reported, not failed: it is outside the PR author's control.
+grep -E 'NOTE: .*changed upstream|match the revision' "$WORK/fresh.install.log" || true
 if json_has "$WORK/fresh/.mcp.json" 'd.mcpServers["angular-cli"].args.includes("mcp")'; then
   pass "fresh: .mcp.json has the angular-cli server"
 else

@@ -70,15 +70,16 @@ if command -v npx >/dev/null 2>&1; then
     echo "Could not install the official angular-developer skill; run: npx skills add https://github.com/angular/skills" >&2
 fi
 # Layer 3: Alexander Thalhammer's ng-agentic-skills (Angular Architects; MIT, ng-verify-feature
-# Apache-2.0), installed by name, not copied, PINNED to the revision that was reviewed. Only
-# skills that the official Angular skill or the factory's sensors do not already cover; the
-# reasons are in the README. To update: review upstream, then change NG_AGENTIC_REV.
-NG_AGENTIC_REV=cad26a3
+# Apache-2.0), installed by name, not copied. Only skills that the official Angular skill or the
+# factory's sensors do not already cover; the reasons are in the README. NOT pinned: the skills
+# CLI clones by branch or tag and upstream has no tags. check-skill-drift.mjs warns when the
+# installed SKILL.md differs from the revision the factory reviewed (cad26a3).
 if command -v npx >/dev/null 2>&1; then
   for skill in ng-review-architecture ng-security ng-accessibility ng-signal-store ng-verify-feature; do
-    npx -y skills add "https://github.com/L-X-T/ng-agentic-skills/tree/$NG_AGENTIC_REV/.agents/skills" --skill "$skill" -p -y -a claude-code </dev/null || \
-      echo "Could not install the $skill skill; run: npx skills add https://github.com/L-X-T/ng-agentic-skills/tree/$NG_AGENTIC_REV/.agents/skills --skill $skill" >&2
+    npx -y skills add https://github.com/L-X-T/ng-agentic-skills --skill "$skill" -p -y -a claude-code </dev/null || \
+      echo "Could not install the $skill skill; run: npx skills add https://github.com/L-X-T/ng-agentic-skills --skill $skill" >&2
   done
+  if command -v node >/dev/null 2>&1; then node "$SRC/scripts/check-skill-drift.mjs" "$DEST" || true; fi
 fi
 MCP_HINT='add to .mcp.json under "mcpServers": "angular-cli": { "command": "npx", "args": ["-y", "@angular/cli", "mcp"] }'
 if [ ! -f "$DEST/.mcp.json" ]; then
