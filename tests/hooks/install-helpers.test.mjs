@@ -7,6 +7,7 @@ test('merge adds the factory hooks to empty settings', () => {
   const { settings, added } = mergeSettings({});
   assert.deepEqual(added.sort(), ['PreToolUse', 'SessionStart', 'Stop', 'SubagentStop']);
   assert.match(settings.hooks.Stop[0].hooks[0].command, /\.factory\/hooks\/stop\.mjs/);
+  assert.ok(settings.hooks.Stop[0].hooks[0].timeout > 300, 'stop hook outlives the checks');
   assert.equal(settings.hooks.PreToolUse[0].matcher, '*');
 });
 
@@ -34,8 +35,9 @@ test('checks are proposed from lint, typecheck and fast test scripts only', () =
   });
   assert.deepEqual(
     checks.map((c) => c.command),
-    ['npm run --silent lint', 'npm run --silent lint:arch', 'npm run --silent typecheck', 'npm run --silent test:domain'],
+    ['npx --no -- eslint .', 'npx --no -- sheriff verify', 'npx --no -- tsc', 'npx --no -- vitest'],
   );
+  assert.equal(proposeChecks({ scripts: { lint: 'eslint . && prettier --check .' } })[0].command, 'npm run --silent lint');
   assert.deepEqual(proposeChecks({ scripts: { build: 'ng build' } }), []);
   assert.deepEqual(proposeChecks(undefined), []);
 });

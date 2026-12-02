@@ -5,16 +5,20 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// Stop hooks run every declared check in sequence (each up to factory.checks.json → timeoutSeconds,
+// 300 s by default). The hooks reference documents 600 s as the default command timeout;
+// set it explicitly and higher, so a slow suite is reported by the stop hook instead of killed.
+const STOP_TIMEOUT = 900;
 export const FACTORY_HOOKS = {
   SessionStart: {
     marker: '.factory/hooks/session-start.mjs',
     group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/session-start.mjs"' }] },
   },
-  Stop: { marker: '.factory/hooks/stop.mjs', group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"' }] } },
+  Stop: { marker: '.factory/hooks/stop.mjs', group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"', timeout: STOP_TIMEOUT }] } },
   SubagentStop: {
     marker: '.factory/hooks/stop.mjs',
     // No matcher: stop.mjs itself ignores every subagent except the implementer.
-    group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"' }] },
+    group: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/stop.mjs"', timeout: STOP_TIMEOUT }] },
   },
   PreToolUse: { marker: '.factory/hooks/guard.mjs', group: { matcher: '*', hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.factory/hooks/guard.mjs"' }] } },
 };
