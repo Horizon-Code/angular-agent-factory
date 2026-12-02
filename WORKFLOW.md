@@ -6,13 +6,15 @@ How a request becomes a merged feature. Each step has one owner, one output and 
 
 - **Input:** a short request ("Let a customer apply a discount code at checkout").
 - **Output:** `specs/<area>-<feature>.md` from [templates/spec.md](templates/spec.md).
-- **Gate:** a human approves the spec (a PR comment or merge of the spec file). Open questions block the next step.
+- **Gate:** a person approves the spec (a PR comment or merge of the spec file), or the project's `AGENTS.md` records that this approval is delegated and to whom. Open questions block the next step.
+- If the feature crosses micro-frontends, the spec fills "Entry contract and state between micro-frontends".
 
 ## 2. Implementation — `implementer`
 
 - **Input:** the approved spec.
 - **Output:** a branch `feat/<area>-<feature>` with code and unit tests.
 - **Gate:** `build`, `lint` and unit tests pass locally; every acceptance criterion maps to code.
+- **Skills:** `angular-developer` always; `hierarchical-micro-frontends` and `reviewing-mfe-boundaries` when the task touches federation; the others listed in [agents/implementer.md](agents/implementer.md).
 
 The `lint` of this gate includes **domain purity** (universal rule 2): an ESLint block from `.factory/sensors/eslint-domain.mjs`, applied to the paths in `factory.domain.json`, that rejects Angular, RxJS, NgRx, browser APIs and any package not on the project's approved list inside the domain.
 
@@ -36,19 +38,31 @@ The blocks are enforced by the **guard** (`.factory/hooks/guard.mjs`), a hook th
 
 - **Input:** the diff and the spec.
 - **Output:** review notes with a verdict: `approve` or `changes requested`, each note tied to a line and to a rule in [AGENTS.md](AGENTS.md).
-- **Gate:** the [checklist](agents/reviewer.md#checklist) passes. Changes go back to the implementer; maximum three rounds before a human steps in.
+- **Gate:** the [checklist](agents/reviewer.md#checklist) passes, with the sensors run by the reviewer itself, not taken from the hand-off. Changes go back to the implementer; maximum three rounds before a person steps in.
 - **Also:** diagnoses a partial block from the stop hook (step 2).
 
 ## 4. Tests — `tester`
 
 - **Input:** the approved diff.
-- **Output:** Playwright tests, one per acceptance criterion, including the unhappy paths (server rejects, network fails, empty data).
+- **Output:** Playwright tests, one per acceptance criterion, including the unhappy paths (server rejects, network fails, empty data), with failures provoked the way the project declares in its `AGENTS.md` ("Failure scenarios"). When a browser is available, `ng-verify-feature` records evidence per criterion.
 - **Gate:** all tests green in CI. A failing test that reveals a bug goes back to the implementer with a reproduction.
 
-## 5. Pull request — human
+## 5. Sensors in CI — the backstop that does not depend on the agent
 
-- The PR description uses [templates/pull-request.md](templates/pull-request.md): spec link, acceptance-criteria table, screenshots, risks.
-- A person reviews and merges. Agents never merge their own work.
+Every pull request runs, in the project's CI:
+
+- the checks of `factory.checks.json` (the same ones as the stop hook);
+- `node .factory/sensors/provoke.mjs` — each declared rule is broken in a throwaway copy and the sensor must fail for that reason (and pass on clean code);
+- `node .factory/sensors/shared-versions.mjs` — shared packages agree across independently built micro-frontends;
+- the smoke test of the levels (`smoke-levels.spec.mjs`), with the apps running.
+
+Branch protection on `main` makes these required. Without it, CI informs but does not prevent.
+
+## 6. Pull request and merge — a person is accountable
+
+- The PR description uses [templates/pull-request.md](templates/pull-request.md): spec link, acceptance-criteria table, sensors, screenshots, risks.
+- **A person is accountable for everything that merges.** They either merge it themselves, or **delegate the merge** in writing (in the project's `AGENTS.md`) under conditions: the independent reviewer approved, every sensor is green in CI, and `main` is protected so a red check cannot be merged. Under that delegation an agent may merge; it never merges with a red check, never relaxes a sensor to get green, and never approves its own work as reviewer.
+- The person reads the summary of what merged (decisions that change architecture are explained to them in three lines) and can revert.
 
 ## Hand-off format
 

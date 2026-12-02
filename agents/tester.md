@@ -29,4 +29,4 @@ If the failure is a product bug, do not change the product code. Hand back to `i
 
 ## Hand off
 
-`HANDOFF` to `implementer` (bug found) or `human` (all green), with a table: acceptance criterion → test name → result.
+`HANDOFF` to `implementer` (bug found) or to the pull request and merge step (all green; [WORKFLOW](../WORKFLOW.md#6-pull-request-and-merge--a-person-is-accountable) step 6), with a table: acceptance criterion → test name → result.

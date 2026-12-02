@@ -17,7 +17,7 @@ The factory is organised in layers. It **adopts** what already exists (open stan
 ```mermaid
 flowchart BT
   L0["0 · Standards<br/>AGENTS.md · Agent Skills · MCP"]
-  L1["1 · Process<br/>spec → tasks → implement → independent review → test → human PR"]
+  L1["1 · Process<br/>spec → tasks → implement → independent review → test → PR (person accountable)"]
   L2["2 · Modern Angular<br/>official angular/skills + ng mcp (adopted)"]
   L3["3 · Enterprise Angular<br/>Angular Architects: skills, boundary rules, Sheriff, stop hooks (adopted)"]
   L4["4 · Hierarchical micro-frontends<br/>skill + sensors for Native Federation v4 (built here)"]
@@ -59,7 +59,7 @@ flowchart LR
   R -->|changes requested| I
   R -->|approved| T[Tester]
   T -->|failing case| I
-  T -->|green| PR[Pull request<br/>human review]
+  T -->|green| PR[Pull request<br/>person accountable · merge delegable]
 ```
 
 | Agent | Input | Output | Done when |
@@ -97,7 +97,7 @@ npx degit Horizon-Code/angular-agent-factory .factory
 3. **Sensors over promises.** A rule that can be checked by a tool is checked by a tool, not by asking the agent.
 4. **Adopt before building.** Official skills and proven practices first; the factory only writes what does not exist.
 5. **The frontend informs, the backend decides.** Client-side checks guide the user; the server has the final word.
-6. **Humans merge.** Every change ends in a pull request a person is accountable for.
+6. **A person is accountable for every merge.** Every change ends in a pull request. The person merges it, or delegates the merge in writing when the independent reviewer approved and every sensor is green on a protected `main`; under that delegation an agent may merge, never with a red check ([WORKFLOW](WORKFLOW.md#6-pull-request-and-merge--a-person-is-accountable)).
 
 ### Decisions worth reading
 
