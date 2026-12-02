@@ -20,7 +20,7 @@ fi
 
 mkdir -p "$DEST/.claude/agents" "$DEST/specs"
 cp "$SRC"/agents/*.md "$DEST/.claude/agents/"
-installed "agents → .claude/agents/ (spec-writer, implementer, reviewer, tester)"
+installed "agents → .claude/agents/ (spec-writer, implementer, reviewer, tester; factory-owned, refreshed on every run)"
 
 if [ "$SRC" != "$DEST/.factory" ]; then
   mkdir -p "$DEST/.factory"
@@ -33,8 +33,9 @@ installed "house rules, workflow, knowledge, templates, hooks and sensors → .f
 if command -v node >/dev/null 2>&1; then
   if node "$SRC/scripts/merge-settings.mjs" "$DEST"; then installed "stop hook, guard and session baseline → .claude/settings.json (existing hooks kept)"
   else todo "add the factory hooks to .claude/settings.json by hand (see .factory/WORKFLOW.md, step 2)"; fi
-  if [ -e "$DEST/factory.checks.json" ]; then skipped "factory.checks.json (already there)"; fi
-  node "$SRC/scripts/propose-checks.mjs" "$DEST" || echo "Could not create factory.checks.json." >&2
+  if [ -e "$DEST/factory.checks.json" ]; then skipped "factory.checks.json (already there)"
+  elif node "$SRC/scripts/propose-checks.mjs" "$DEST"; then installed "factory.checks.json (proposed from package.json: review it)"
+  else echo "Could not create factory.checks.json." >&2; fi
 else
   echo "node not found: factory hooks and factory.checks.json were not installed." >&2
   todo "install Node.js, then run this script again (hooks and checks need it)"
@@ -76,6 +77,7 @@ if ! grep -qxF '.factory/state/' "$DEST/.gitignore" 2>/dev/null; then
 fi
 
 # Layer 2: official Angular skill and the Angular CLI MCP server (adopted, not duplicated).
+command -v npx >/dev/null 2>&1 || todo "install npx (Node.js), then run this script again: the Angular, Angular Architects and Mezzalira skills were not installed"
 if command -v npx >/dev/null 2>&1; then
   if npx -y skills add https://github.com/angular/skills --skill angular-developer -p -y -a claude-code </dev/null; then
     installed "skill angular-developer (Angular team)"
@@ -109,7 +111,7 @@ fi
 mkdir -p "$DEST/.claude/skills"
 rm -rf "$DEST/.claude/skills/hierarchical-micro-frontends"
 cp -R "$SRC/skills/hierarchical-micro-frontends" "$DEST/.claude/skills/hierarchical-micro-frontends"
-installed "skill hierarchical-micro-frontends (the factory's layer 4)"
+installed "skill hierarchical-micro-frontends (the factory's layer 4; factory-owned, refreshed on every run)"
 MCP_HINT='add to .mcp.json under "mcpServers": "angular-cli": { "command": "npx", "args": ["-y", "@angular/cli", "mcp"] }'
 if [ ! -f "$DEST/.mcp.json" ]; then
   cat > "$DEST/.mcp.json" <<'JSON'
@@ -121,6 +123,7 @@ if [ ! -f "$DEST/.mcp.json" ]; then
 JSON
   installed ".mcp.json with the Angular CLI MCP server (ng mcp)"
 elif command -v node >/dev/null 2>&1; then
+  skipped ".mcp.json (yours is kept; the angular-cli server is added if missing)"
   # Existing .mcp.json: add the Angular CLI server without touching the others.
   node - "$DEST/.mcp.json" <<'NODE' || echo "Could not update .mcp.json; $MCP_HINT" >&2
 const fs = require('fs');

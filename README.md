@@ -69,7 +69,7 @@ flowchart LR
 | [`reviewer`](agents/reviewer.md) | The diff + the spec | Review notes, approve or request changes | The [review checklist](agents/reviewer.md#checklist) passes |
 | [`tester`](agents/tester.md) | The approved diff | E2E tests for the acceptance criteria | Every criterion has a passing test; unhappy paths included |
 
-The reviewer runs in a fresh context: it has not seen the implementer's reasoning, only the spec, the diff and the rules. It cannot write files (the tool enforces it), and it runs the sensors itself. **Example:** the lab's first feature, [`banking-review`](https://github.com/Horizon-Code/angular-lab/blob/main/specs/banking-review.md), went spec → implementer → independent reviewer → tester → PR; later features follow the same path against the lab's real server.
+The reviewer runs in a fresh context: it has not seen the implementer's reasoning, only the spec, the diff and the rules. It cannot write files (the tool enforces it), and it runs the sensors itself. **Example in progress:** the lab's first feature, [`banking-review`](https://github.com/Horizon-Code/angular-lab/blob/main/specs/banking-review.md). Slice 1 went spec → implementer → independent reviewer → PR; slice 2 (review and confirmation against the lab's real server, with E2E tests by the tester) is being built now. This README will link a feature built end to end once one is.
 
 ## What the agents know
 
@@ -90,7 +90,7 @@ npx degit Horizon-Code/angular-agent-factory .factory
 .factory/scripts/install.sh
 ```
 
-The installer is idempotent and never overwrites a file of yours: it merges into `.claude/settings.json` and `.mcp.json`, and creates templates only when they are missing. It ends with three lists: what it installed, what it left alone, and **what your project still has to declare** — the factory requires those decisions to exist; it does not make them for you.
+The installer is idempotent. It never overwrites your files: it merges into `.claude/settings.json` and `.mcp.json`, and creates templates only when they are missing. It **does refresh the paths the factory owns** — `.factory/`, the four agent files (`.claude/agents/spec-writer.md`, `implementer.md`, `reviewer.md`, `tester.md`) and `.claude/skills/hierarchical-micro-frontends/` — so that updating the factory updates them; put your own rules in your root `AGENTS.md` (it wins over the factory's) rather than editing those files. It ends with three lists: what it installed, what it left alone, and **what your project still has to declare** — the factory requires those decisions to exist; it does not make them for you.
 
 | It leaves | Where | What for |
 |---|---|---|
