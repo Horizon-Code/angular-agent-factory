@@ -149,13 +149,15 @@ test("a micro-frontend's HTTP service in 'root' is flagged; route-provided or HT
     "@Injectable({ providedIn: 'root' }) export class B { constructor(private readonly http: Http) {} }",
     '@Injectable() export class C { private readonly http = inject(Http); }',
     "@Injectable({ providedIn: 'root' }) export class D { readonly n = 1; }",
+    "import { httpResource as res } from '@angular/common/http';",
+    "@Injectable({ providedIn: 'root' }) export class E { readonly r = res(() => '/x'); }",
   ];
   writeFileSync(join(dir, 'projects/alpha-catalog/src/app/probe.ts'), probe.join('\n') + '\n');
   writeFileSync(join(dir, 'projects/shell/src/app/probe-root.ts'), probe.join('\n') + '\n');
   const res = spawnSync('npx', ['--no', '--', 'eslint', '--format', 'json', 'projects/alpha-catalog/src/app/probe.ts', 'projects/shell/src/app/probe-root.ts'], { cwd: dir, encoding: 'utf8' });
   const [remote, shell] = JSON.parse(res.stdout);
   const lines = new Set(remote.messages.filter((m) => m.ruleId?.includes('no-root-http')).map((m) => m.line));
-  assert.ok(lines.has(3) && lines.has(4), 'root services using HttpClient in a remote are errors');
+  assert.ok(lines.has(3) && lines.has(4) && lines.has(8), 'root services using HttpClient or httpResource in a remote are errors');
   assert.ok(!lines.has(5) && !lines.has(6), 'route-provided or HTTP-free services pass');
   assert.equal(shell.messages.filter((m) => m.ruleId?.includes('no-root-http')).length, 0, 'the root shell may provide in root');
 });

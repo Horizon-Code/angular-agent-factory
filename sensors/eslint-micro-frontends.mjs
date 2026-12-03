@@ -103,6 +103,13 @@ export const shellNoDomainEventsRule = {
  * HTTP service provided there uses the shell's HttpClient, without the product's
  * interceptors (timeouts, headers, auth). Found by angular-lab's E2E: component tests,
  * with a single HttpClient, cannot see it.
+ *
+ * Covers: inject(HttpClient), a constructor parameter typed HttpClient, httpResource()
+ * (aliases resolved). Known residuals, left to the reviewer: providedIn 'platform',
+ * InjectionToken factories, namespace imports (ng.HttpClient), @Inject(HttpClient), and a
+ * root service that reaches HTTP through another service. By default every path but the
+ * root shell counts as remote code; declare remotePaths if shared libraries hold root
+ * singletons on purpose (e.g. a platform service with no product interceptors).
  */
 export const noRootHttpInRemoteRule = {
   meta: {
@@ -111,12 +118,12 @@ export const noRootHttpInRemoteRule = {
     schema: [],
     messages: {
       rootHttp:
-        "'{{name}}' is providedIn: 'root' and uses HttpClient. Under a host, 'root' is the shell's injector, without this micro-frontend's interceptors. Provide it in the micro-frontend's routes instead.",
+        "'{{name}}' is providedIn: 'root' and uses HttpClient (or httpResource). Under a host, 'root' is the shell's injector, without this micro-frontend's interceptors. Provide it in the micro-frontend's routes instead.",
     },
   },
   create(context) {
     // Local names of Injectable, inject and HttpClient, aliases included.
-    const names = { Injectable: new Set(['Injectable']), inject: new Set(['inject']), HttpClient: new Set(['HttpClient']) };
+    const names = { Injectable: new Set(['Injectable']), inject: new Set(['inject']), HttpClient: new Set(['HttpClient']), httpResource: new Set(['httpResource']) };
     const isRootInjectable = (decorator) => {
       const call = decorator.expression;
       if (call?.type !== 'CallExpression' || call.callee.type !== 'Identifier' || !names.Injectable.has(call.callee.name)) return false;
@@ -132,6 +139,9 @@ export const noRootHttpInRemoteRule = {
         if (!node || found || typeof node !== 'object') return;
         if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && names.inject.has(node.callee.name) && node.arguments[0]?.type === 'Identifier' && names.HttpClient.has(node.arguments[0].name)) found = true;
         if (node.type === 'TSTypeReference' && node.typeName?.type === 'Identifier' && names.HttpClient.has(node.typeName.name)) found = true;
+        // httpResource() also uses the injector's HttpClient (and its interceptors).
+        if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && names.httpResource.has(node.callee.name)) found = true;
+        if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && node.callee.object.type === 'Identifier' && names.httpResource.has(node.callee.object.name)) found = true;
         for (const key of Object.keys(node)) {
           if (key === 'parent') continue;
           const v = node[key];
