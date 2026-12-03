@@ -40,6 +40,7 @@ Go through every item. Each failure becomes a note with file, line, the rule it 
 
 **Micro-frontends** (when the diff touches federation or crosses micro-frontends; load `hierarchical-micro-frontends` and `reviewing-mfe-boundaries`)
 - [ ] Rules H1–H9 of the skill hold: one runtime, manifest per host, `./routes` through the shared helper, routes and menu from the manifest, fail soft.
+- [ ] No service in remote code that needs the micro-frontend's own setup (HTTP interceptors, auth) is `providedIn: 'root'` (rule H10).
 - [ ] Data crossing micro-frontends matches the spec's entry and exit contracts; no shared store, no reading another micro's storage, no domain data in the platform context.
 - [ ] The domain is pure; the rules the project declared in `docs/architecture-boundaries.md` hold.
 - [ ] No new `eslint-disable` comments that switch off a factory sensor (storage ownership, shell events, domain purity).

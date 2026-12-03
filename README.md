@@ -69,7 +69,7 @@ flowchart LR
 | [`reviewer`](agents/reviewer.md) | The diff + the spec | Review notes, approve or request changes | The [review checklist](agents/reviewer.md#checklist) passes |
 | [`tester`](agents/tester.md) | The approved diff | E2E tests for the acceptance criteria | Every criterion has a passing test; unhappy paths included |
 
-The reviewer runs in a fresh context: it has not seen the implementer's reasoning, only the spec, the diff and the rules. It cannot write files (the tool enforces it), and it runs the sensors itself. **Example in progress:** the lab's first feature, [`banking-review`](https://github.com/Horizon-Code/angular-lab/blob/main/specs/banking-review.md). Slice 1 went spec → implementer → independent reviewer → PR; slice 2 (review and confirmation against the lab's real server, with E2E tests by the tester) is being built now. This README will link a feature built end to end once one is.
+The reviewer runs in a fresh context: it has not seen the implementer's reasoning, only the spec, the diff and the rules. It cannot write files (the tool enforces it), and it runs the sensors itself. **Built end to end:** the lab's order review and confirmation with a single-use server preview — [spec](https://github.com/Horizon-Code/angular-lab/blob/main/specs/banking-review-server-preview.md) · [PR #13](https://github.com/Horizon-Code/angular-lab/pull/13) — went spec-writer → approval → implementer → independent reviewer (two rounds) → tester → PR, with 42 Playwright tests against the real stack in CI. Its E2E found a bug no component test could: a product service in `root` lost its interceptors under the host shell. That became rule H10 of the layer-4 skill, with a lint.
 
 ## What the agents know
 

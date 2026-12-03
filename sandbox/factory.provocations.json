@@ -172,6 +172,15 @@
       "append": "import { fixture } from './line-total.spec';\nexport const provoked = fixture;",
       "sensor": "npm run --silent lint",
       "expect": "line-total\\.ts[\\s\\S]*is test code"
+    },
+    {
+      "id": "remote-http-service-in-root",
+      "rule": "A micro-frontend's HTTP services are provided in its routes, not in 'root'",
+      "origin": "factory layer 4 (found by angular-lab's E2E)",
+      "file": "projects/alpha-catalog/src/app/remote.routes.ts",
+      "append": "import { Injectable as I2, inject as inj2 } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\n@I2({ providedIn: 'root' })\nexport class Provoked { private readonly http = inj2(HttpClient); }",
+      "sensor": "npm run --silent lint",
+      "expect": "remote\\.routes\\.ts[\\s\\S]*providedIn: 'root' and uses HttpClient"
     }
   ]
 }
