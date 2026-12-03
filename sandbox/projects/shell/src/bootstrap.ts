@@ -4,7 +4,8 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { FEDERATION } from '@sandbox/shared-contracts';
 import { App } from './app/app';
-import { routesFromManifest, type RemoteEntryMeta } from './app/routes-manifest';
+import type { RemoteEntryMeta } from './manifest-file';
+import { routesFromManifest } from './app/routes-manifest';
 
 export function bootstrap(federation: NativeFederationResult, entries: readonly RemoteEntryMeta[]) {
   return bootstrapApplication(App, {

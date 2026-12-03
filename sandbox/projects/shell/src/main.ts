@@ -1,5 +1,5 @@
 import { initFederation } from '@angular-architects/native-federation';
-import { readRoutesManifest } from './app/routes-manifest';
+import { readRoutesManifest } from './manifest-file';
 
 // Level 1: the only place where the tree's federation runtime is created.
 readRoutesManifest()
