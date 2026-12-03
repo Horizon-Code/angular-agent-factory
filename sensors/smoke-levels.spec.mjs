@@ -44,7 +44,9 @@ test.describe('factory · micro-frontend levels', () => {
   test('one copy of each shared package across all levels', async ({ page }) => {
     const loaded = new Set();
     page.on('response', (res) => {
-      if (res.request().resourceType() === 'script') loaded.add(res.url()); // full URL: the same file from two origins is two copies
+      // Any response, not only 'script': with es-module-shims (Native Federation's import-map
+      // polyfill) modules arrive as 'fetch'. Full URL: the same file from two origins is two copies.
+      if (res.ok()) loaded.add(res.url());
     });
     const deepest = cfg.levels[cfg.levels.length - 1];
     await page.goto(url(deepest.path));

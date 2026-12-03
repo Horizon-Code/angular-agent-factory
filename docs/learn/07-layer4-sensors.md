@@ -14,7 +14,7 @@ _December 2026 · ESLint 10.16, Sheriff 0.20.1, Playwright 1.65.2_
 
 **Found by the independent review of this PR:** `inject(DOCUMENT).defaultView.localStorage`, aliases and destructuring escaped the first storage lint; event names held in constants escaped the shell lint; shared versions compared ranges when the lock file sat at a workspace root. All covered by tests now.
 
-**Honest status:** the smoke test is listed in the factory's CI (it loads and enumerates its tests against a sample config) but has not yet run against a real federation build; its first run is requested from angular-lab.
+**Status:** the smoke test runs in the factory's CI against the sandbox's real three-level federation, in Chromium. Its first real run found two things no static check would: a `main.ts` that imported a shared library before federation existed ("Unable to resolve specifier"), and the test itself counting zero copies of Angular because es-module-shims loads modules as `fetch`, not `script`. On failure it now prints the browser's errors.
 
 **Where it is:** `sensors/shared-versions.mjs`, `sensors/eslint-micro-frontends.mjs`, `sensors/smoke-levels.spec.mjs`, `sensors/smoke-levels.config.mjs`; templates `factory.federation.json`, `factory.levels.json`; sandbox provocations.
 
@@ -22,7 +22,7 @@ _December 2026 · ESLint 10.16, Sheriff 0.20.1, Playwright 1.65.2_
 
 ```bash
 cd sandbox && npm ci && npm run lint && npm run check:shared && node ../sensors/provoke.mjs   # 17/17 caught
-NODE_PRESERVE_SYMLINKS=1 npx playwright test --list
+npm run build:levels && npx playwright install chromium && NODE_PRESERVE_SYMLINKS=1 npx playwright test
 ```
 
 **Interview questions**
