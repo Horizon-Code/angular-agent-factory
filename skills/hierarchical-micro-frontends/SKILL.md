@@ -25,6 +25,7 @@ This skill adds what nobody publishes: **nesting**. Boundary rules in general co
 | H6 | **Every level fails soft**: a remote that does not load shows an error with retry for its area; the rest works | The helper's fallback route; each level tested with its remote down | Smoke test with a remote down |
 | H7 | **Each micro-frontend also starts alone** | `ng serve <micro>` works; standalone `main.ts` initialises its own runtime | Review |
 | H8 | **Share once**: Angular, RxJS, NgRx and `libs/shared/*` as singletons, versions per the project's declared strategy | `federation.config.js` shares them; versions agree | `node .factory/sensors/shared-versions.mjs` |
+| H10 | **A micro-frontend's services that need its own setup are provided in its routes, never `providedIn: 'root'`.** Under a host, `root` is the shell's injector: an HTTP service there uses the shell's `HttpClient`, without the micro-frontend's interceptors (timeouts, headers, auth) | Product services listed in the `providers` of the remote's routes; no `@Injectable({ providedIn: 'root' })` that injects `HttpClient` in remote code | `no-root-http-in-remote` lint (provoked); E2E against the federated app — a component test with one `HttpClient` cannot see it |
 | H9 | **State between micro-frontends goes through declared contracts** — an *entry contract* in, an *exit contract* out — never through a shared store or storage | See `references/state-between-micro-frontends.md`; every spec that crosses micros fills its "Entry contract" section | Storage-ownership lint; shell-events lint; stale-data provocation in the smoke test |
 
 ## When to load a reference
@@ -39,7 +40,7 @@ This skill adds what nobody publishes: **nesting**. Boundary rules in general co
 Installed by the factory in `.factory/sensors/`; the project declares what they run against (templates are installed if absent):
 
 - `shared-versions.mjs` + `factory.federation.json` — shared packages agree across independently built apps.
-- `eslint-micro-frontends.mjs` — no direct `localStorage`/`sessionStorage` outside a declared, owned wrapper; the root shell never subscribes to domain events.
+- `eslint-micro-frontends.mjs` — no direct `localStorage`/`sessionStorage` outside a declared, owned wrapper; the root shell never subscribes to domain events; no `HttpClient`-using service in `root` in code that runs under a host (H10).
 - `smoke-levels.spec.mjs` + `factory.levels.json` (Playwright, with the project's apps running) — every declared level loads; one copy of each shared package; a level keeps working with a remote down; a stale stored value is ignored when the URL brings no identifier. _Runs in the factory's CI against the sandbox's real three-level federation build, in Chromium (the stale-data case cannot fail there: the sandbox keeps no flow state)._
 - Sheriff: the contracts library (types and tokens only, tag `type:contracts`) depends on nothing but contracts (provoked).
 
