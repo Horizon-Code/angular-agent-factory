@@ -16,7 +16,13 @@ for (const [app, port] of Object.entries(LEVELS)) {
     process.exit(1);
   }
   createServer((req, res) => {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+    let path;
+    try {
+      path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+    } catch {
+      res.statusCode = 400;
+      return res.end();
+    }
     let file = join(root, path);
     if (!file.startsWith(root) || !existsSync(file) || statSync(file).isDirectory()) file = join(root, 'index.html');
     res.setHeader('Access-Control-Allow-Origin', '*');

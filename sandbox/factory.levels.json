@@ -1,5 +1,5 @@
 {
-  "$comment": "Smoke test of the sandbox's real three-level federation (npm run build:levels && npx playwright test). Bundle names come from Native Federation 22.3: _angular_core.<hash>.js; secondary entry points (e.g. _angular_core_rxjs_interop) do not match.",
+  "$comment": "Smoke test of the sandbox's real three-level federation (npm run build:levels && npx playwright test). Bundle names come from Native Federation 22.3: _angular_core.<hash>.js; secondary entry points (e.g. _angular_core_rxjs_interop) do not match. The staleData case cannot fail in the sandbox: the catalog never reads storage (the storage lint and the owned wrapper make that the default). It is there to exercise the test; it earns its keep in projects that do keep flow state.",
   "baseUrl": "http://localhost:4200",
   "levels": [
     {
