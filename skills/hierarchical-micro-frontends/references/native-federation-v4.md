@@ -25,6 +25,8 @@ export function bootstrap(federation: NativeFederationResult) {
 }
 ```
 
+**`main.ts` imports nothing shared.** Shared libraries (`@angular/*`, workspace mappings such as `libs/shared/*`) resolve through the import map that `initFederation()` sets up, so a static import of one in `main.ts` — even indirectly, through a helper that reads the manifest — fails with "Unable to resolve specifier". Keep `main.ts` to plain code and `import('./bootstrap')` for everything else. (Found when the factory's smoke test first ran against a real build.)
+
 `FEDERATION` is an `InjectionToken<NativeFederationResult>` in a shared library that every level may import (a contracts or util library; the loader helper usually lives next to it). A nested host never calls `initFederation()`: it injects the instance and registers the remotes it owns with `initRemoteEntry(url, name)`. Calling `initFederation()` a second time creates a second runtime, and "singletons" stop being single.
 
 `main.ts` of a level-2 app runs only when it is bootstrapped alone (inside the tree, the root loads its `./routes`, not its `main.ts`), so it may initialise its own runtime for standalone mode:

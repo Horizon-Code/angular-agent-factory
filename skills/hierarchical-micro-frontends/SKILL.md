@@ -40,7 +40,7 @@ Installed by the factory in `.factory/sensors/`; the project declares what they 
 
 - `shared-versions.mjs` + `factory.federation.json` — shared packages agree across independently built apps.
 - `eslint-micro-frontends.mjs` — no direct `localStorage`/`sessionStorage` outside a declared, owned wrapper; the root shell never subscribes to domain events.
-- `smoke-levels.spec.mjs` + `factory.levels.json` (Playwright, with the project's apps running) — every declared level loads; one copy of each shared package; a level keeps working with a remote down; a stale stored value is ignored when the URL brings no identifier. _The factory's own CI only checks that it loads and lists its tests (the sandbox has no federation build); its first real run is in angular-lab._
+- `smoke-levels.spec.mjs` + `factory.levels.json` (Playwright, with the project's apps running) — every declared level loads; one copy of each shared package; a level keeps working with a remote down; a stale stored value is ignored when the URL brings no identifier. _Runs in the factory's CI against the sandbox's real three-level federation build, in Chromium (the stale-data case cannot fail there: the sandbox keeps no flow state)._
 - Sheriff: the contracts library (types and tokens only, tag `type:contracts`) depends on nothing but contracts (provoked).
 
 ESLint order matters: spread `microFrontendRules(...)` **before** `domainPurity(...)`, so the domain's stricter restricted globals win on domain files. Sheriff only checks code reachable from the declared entry points.

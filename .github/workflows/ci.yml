@@ -57,8 +57,14 @@ jobs:
         run: npm run lint:arch
       - name: Shared versions
         run: npm run check:shared
-      - name: Smoke test of the levels loads (listed, not run; no federation build here)
-        run: npx playwright test --list
+      - name: Build the three federated levels (Native Federation)
+        run: npm run build:levels
+        env:
+          NG_CLI_ANALYTICS: 'false'
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Smoke test of the levels (real federation, real browser)
+        run: npx playwright test
         env:
           NODE_PRESERVE_SYMLINKS: 1
       - name: Provoked violations

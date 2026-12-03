@@ -1,0 +1,5 @@
+{
+  "remotes": {
+    "alpha-shell": { "entry": "http://localhost:4201/remoteEntry.json", "path": "alpha", "label": "Alpha", "order": 1 }
+  }
+}
