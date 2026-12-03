@@ -6,12 +6,110 @@
     "shell": {
       "projectType": "application",
       "root": "projects/shell",
-      "sourceRoot": "projects/shell/src"
+      "sourceRoot": "projects/shell/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "cacheExternalArtifacts": true,
+            "tsConfig": "projects/shell/tsconfig.federation.json"
+          },
+          "configurations": {
+            "production": {
+              "target": "shell:esbuild:production"
+            },
+            "development": {
+              "target": "shell:esbuild:development",
+              "dev": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "esbuild": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/shell/src/main.ts",
+            "index": "projects/shell/src/index.html",
+            "tsConfig": "projects/shell/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/shell/public"
+              }
+            ],
+            "polyfills": [
+              "es-module-shims"
+            ],
+            "outputPath": "dist/shell"
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        }
+      }
     },
     "alpha-shell": {
       "projectType": "application",
       "root": "projects/alpha-shell",
-      "sourceRoot": "projects/alpha-shell/src"
+      "sourceRoot": "projects/alpha-shell/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "cacheExternalArtifacts": true,
+            "tsConfig": "projects/alpha-shell/tsconfig.federation.json"
+          },
+          "configurations": {
+            "production": {
+              "target": "alpha-shell:esbuild:production"
+            },
+            "development": {
+              "target": "alpha-shell:esbuild:development",
+              "dev": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "esbuild": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/alpha-shell/src/main.ts",
+            "index": "projects/alpha-shell/src/index.html",
+            "tsConfig": "projects/alpha-shell/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/alpha-shell/public"
+              }
+            ],
+            "polyfills": [
+              "es-module-shims"
+            ],
+            "outputPath": "dist/alpha-shell"
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        }
+      }
     },
     "beta-shell": {
       "projectType": "application",
@@ -21,7 +119,59 @@
     "alpha-catalog": {
       "projectType": "application",
       "root": "projects/alpha-catalog",
-      "sourceRoot": "projects/alpha-catalog/src"
+      "sourceRoot": "projects/alpha-catalog/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "cacheExternalArtifacts": true,
+            "tsConfig": "projects/alpha-catalog/tsconfig.federation.json"
+          },
+          "configurations": {
+            "production": {
+              "target": "alpha-catalog:esbuild:production"
+            },
+            "development": {
+              "target": "alpha-catalog:esbuild:development",
+              "dev": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "esbuild": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/alpha-catalog/src/main.ts",
+            "index": "projects/alpha-catalog/src/index.html",
+            "tsConfig": "projects/alpha-catalog/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/alpha-catalog/public"
+              }
+            ],
+            "polyfills": [
+              "es-module-shims"
+            ],
+            "outputPath": "dist/alpha-catalog"
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        }
+      }
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }

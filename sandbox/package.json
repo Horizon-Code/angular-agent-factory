@@ -7,7 +7,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint:arch": "sheriff verify",
     "lint": "eslint .",
-    "check:shared": "node ../sensors/shared-versions.mjs"
+    "check:shared": "node ../sensors/shared-versions.mjs",
+    "build:levels": "ng build shell && ng build alpha-shell && ng build alpha-catalog",
+    "serve:levels": "node scripts/serve-levels.mjs",
+    "test:smoke": "playwright test"
   },
   "dependencies": {
     "@angular/common": "22.3.0",
@@ -16,7 +19,9 @@
     "@angular/platform-browser": "22.3.0",
     "@angular/router": "22.3.0",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "@angular-architects/native-federation": "22.3.0",
+    "es-module-shims": "2.8.4"
   },
   "devDependencies": {
     "@factory/sensors": "file:../sensors",
@@ -24,6 +29,10 @@
     "@softarc/sheriff-core": "^0.20.1",
     "eslint": "^10.16.0",
     "typescript": "~6.0.2",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "@angular/build": "22.3.0",
+    "@angular/cli": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
+    "@softarc/native-federation-orchestrator": "4.10.2"
   }
 }
