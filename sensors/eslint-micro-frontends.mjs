@@ -189,15 +189,23 @@ export const bootstrapEntryImportsRule = {
   },
   create(context) {
     const allowed = context.options[0]?.allowed ?? ['@angular-architects/native-federation', '@softarc/native-federation', 'es-module-shims'];
+    const isAllowed = (name) => allowed.some((a) => name === a || name.startsWith(`${a}/`));
+    const offending = [];
+    let federated = false;
     const check = (node, name) => {
-      if (node.importKind === 'type' || node.exportKind === 'type') return;
-      if (typeof name !== 'string' || name.startsWith('.') || allowed.includes(name)) return;
-      context.report({ node, messageId: 'shared', data: { name } });
+      if (typeof name !== 'string') return;
+      if (isAllowed(name)) federated = true;
+      if (node.importKind === 'type' || node.exportKind === 'type' || name.startsWith('.') || isAllowed(name)) return;
+      offending.push({ node, name });
     };
     return {
       ImportDeclaration: (node) => check(node, node.source.value),
       ExportNamedDeclaration: (node) => node.source && check(node, node.source.value),
       ExportAllDeclaration: (node) => check(node, node.source.value),
+      // Only entries that start federation are held to the rule; a plain app's main.ts is not.
+      'Program:exit': () => {
+        if (federated) for (const { node, name } of offending) context.report({ node, messageId: 'shared', data: { name } });
+      },
     };
   },
 };

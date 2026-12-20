@@ -22,10 +22,5 @@
   ],
   "platformEventPrefixes": [
     "shell:"
-  ],
-  "bootstrapEntries": [
-    "projects/shell/src/main.ts",
-    "projects/alpha-shell/src/main.ts",
-    "projects/alpha-catalog/src/main.ts"
   ]
 }
