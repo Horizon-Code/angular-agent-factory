@@ -11,6 +11,8 @@
 //      requests only (e.g. 'shell:toast'). Mezzalira, mfe-skills rule 4.
 //   3. Code that runs under a host never provides an HttpClient-using service in
 //      'root' (that is the shell's injector, without the micro-frontend's interceptors).
+//   4. Federation entry files (main.ts) import only the federation runtime before
+//      initFederation(); everything shared comes through import('./bootstrap').
 //
 // Declared in factory.federation.json:
 //   sourcePaths            globs of all application and library code
@@ -19,6 +21,7 @@
 //   subscribeFunctions     names of functions or methods that subscribe to a named event (default: on, listen, addEventListener)
 //   platformEventPrefixes  event-name prefixes the shell may handle (default: ["shell:"])
 //   remotePaths            globs of code that runs under a host (default: sourcePaths minus shellPaths)
+//   bootstrapEntries       globs of federation entry files (default: projects/*/src/main.ts)
 //
 // Usage in eslint.config.mjs:
 //   import { microFrontendRules } from './.factory/sensors/eslint-micro-frontends.mjs';
@@ -166,6 +169,39 @@ export const noRootHttpInRemoteRule = {
   },
 };
 
+/**
+ * Before initFederation() runs there is no import map: a static import of anything
+ * shared (@angular/*, workspace libraries) fails at runtime with a blank page and no
+ * build error. Entry files may statically import only the federation runtime and
+ * relative files (which must follow the same rule: not checked transitively); the
+ * rest comes through import('./bootstrap'). Found by the factory's smoke test and by
+ * angular-lab's E2E.
+ */
+export const bootstrapEntryImportsRule = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Federation entry files import only the federation runtime before initFederation().' },
+    schema: [{ type: 'object', properties: { allowed: { type: 'array', items: { type: 'string' } } }, additionalProperties: false }],
+    messages: {
+      shared:
+        "'{{name}}' is imported before federation exists: it resolves through the import map that initFederation() creates, so the app stays blank. Import it from the bootstrap file, loaded with import('./bootstrap').",
+    },
+  },
+  create(context) {
+    const allowed = context.options[0]?.allowed ?? ['@angular-architects/native-federation', '@softarc/native-federation', 'es-module-shims'];
+    const check = (node, name) => {
+      if (node.importKind === 'type' || node.exportKind === 'type') return;
+      if (typeof name !== 'string' || name.startsWith('.') || allowed.includes(name)) return;
+      context.report({ node, messageId: 'shared', data: { name } });
+    };
+    return {
+      ImportDeclaration: (node) => check(node, node.source.value),
+      ExportNamedDeclaration: (node) => node.source && check(node, node.source.value),
+      ExportAllDeclaration: (node) => check(node, node.source.value),
+    };
+  },
+};
+
 export function readFederationDeclaration(root = process.cwd()) {
   const file = join(root, 'factory.federation.json');
   let doc;
@@ -184,6 +220,7 @@ export function readFederationDeclaration(root = process.cwd()) {
     subscribeFunctions: Array.isArray(doc.subscribeFunctions) ? doc.subscribeFunctions : DEFAULT_SUBSCRIBE,
     platformEventPrefixes: Array.isArray(doc.platformEventPrefixes) ? doc.platformEventPrefixes : ['shell:'],
     remotePaths: Array.isArray(doc.remotePaths) ? doc.remotePaths : null,
+    bootstrapEntries: Array.isArray(doc.bootstrapEntries) ? doc.bootstrapEntries : ['projects/*/src/main.ts'],
   };
 }
 
@@ -226,6 +263,13 @@ export function microFrontendRules({ parser, root = process.cwd(), declaration =
       languageOptions: { parser, sourceType: 'module' },
       plugins: { factoryRemote: { rules: { 'no-root-http-in-remote': noRootHttpInRemoteRule } } },
       rules: { 'factoryRemote/no-root-http-in-remote': 'error' },
+    },
+    {
+      name: 'factory/bootstrap-entry-imports',
+      files: declaration.bootstrapEntries,
+      languageOptions: { parser, sourceType: 'module' },
+      plugins: { factoryEntry: { rules: { 'bootstrap-entry-imports': bootstrapEntryImportsRule } } },
+      rules: { 'factoryEntry/bootstrap-entry-imports': 'error' },
     },
   ];
 }

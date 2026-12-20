@@ -21,11 +21,11 @@
   "sharedPackages": [
     {
       "name": "@angular/core",
-      "pattern": "/_angular_core\\.[A-Za-z0-9_-]+\\.js$"
+      "pattern": "/_angular_core(\\.[A-Za-z0-9_-]+)?\\.js(\\?.*)?$"
     },
     {
       "name": "@angular/router",
-      "pattern": "/_angular_router\\.[A-Za-z0-9_-]+\\.js$"
+      "pattern": "/_angular_router(\\.[A-Za-z0-9_-]+)?\\.js(\\?.*)?$"
     }
   ],
   "remoteDown": [
