@@ -69,7 +69,7 @@ flowchart LR
 | [`reviewer`](agents/reviewer.md) | The diff + the spec | Review notes, approve or request changes | The [review checklist](agents/reviewer.md#checklist) passes |
 | [`tester`](agents/tester.md) | The approved diff | E2E tests for the acceptance criteria | Every criterion has a passing test; unhappy paths included |
 
-The reviewer runs in a fresh context: it has not seen the implementer's reasoning, only the spec, the diff and the rules. It cannot write files (the tool enforces it), and it runs the sensors itself. **Built end to end:** the lab's order review and confirmation with a single-use server preview — [spec](https://github.com/Horizon-Code/angular-lab/blob/main/specs/banking-review-server-preview.md) · [PR #13](https://github.com/Horizon-Code/angular-lab/pull/13) — went spec-writer → approval → implementer → independent reviewer (two rounds) → tester → PR, with 42 Playwright tests against the real stack in CI. Its E2E found a bug no component test could: a product service in `root` lost its interceptors under the host shell. That became rule H10 of the layer-4 skill, with a lint.
+The reviewer runs in a fresh context: it has not seen the implementer's reasoning, only the spec, the diff and the rules. It cannot write files (the tool enforces it), and it runs the sensors itself. **Built through the workflow:** three lab features — the first order ticket ([PR #5](https://github.com/Horizon-Code/angular-lab/pull/5), spec → implementer → independent reviewer → PR, before the lab had E2E); review and confirmation with a single-use server preview ([spec](https://github.com/Horizon-Code/angular-lab/blob/main/specs/banking-review-server-preview.md) · [PR #13](https://github.com/Horizon-Code/angular-lab/pull/13), 42 Playwright tests against the real stack); and the orders list with modify and cancel ([spec](https://github.com/Horizon-Code/angular-lab/blob/main/specs/banking-orders.md) · [PR #16](https://github.com/Horizon-Code/angular-lab/pull/16), 95 Playwright tests). Its E2E found a bug no component test could: a product service in `root` lost its interceptors under the host shell. That became rule H10 of the layer-4 skill, with a lint.
 
 ## What the agents know
 
@@ -110,7 +110,7 @@ Then add your project's own rules (app names, domain rules, how tests provoke fa
 3. **Sensors over promises.** A rule that can be checked by a tool is checked by a tool, not by asking the agent.
 4. **Adopt before building.** Official skills and proven practices first; the factory only writes what does not exist.
 5. **The frontend informs, the backend decides.** Client-side checks guide the user; the server has the final word.
-6. **A person is accountable for every merge.** Every change ends in a pull request. The person merges it, or delegates the merge in writing when the independent reviewer approved and every sensor is green on a protected `main`; under that delegation an agent may merge, never with a red check ([WORKFLOW](WORKFLOW.md#6-pull-request-and-merge--a-person-is-accountable)).
+6. **A person is accountable for every merge.** Every change ends in a pull request. The person merges it, or delegates the merge in writing when the independent reviewer approved and every check on the pull request is green (CI and external checks such as secret scanning) on a protected `main`; under that delegation an agent may merge, never with a red check ([WORKFLOW](WORKFLOW.md#6-pull-request-and-merge--a-person-is-accountable)).
 
 ### Decisions worth reading
 

@@ -181,6 +181,15 @@
       "append": "import { Injectable as I2, inject as inj2 } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\n@I2({ providedIn: 'root' })\nexport class Provoked { private readonly http = inj2(HttpClient); }",
       "sensor": "npm run --silent lint",
       "expect": "remote\\.routes\\.ts[\\s\\S]*providedIn: 'root' and uses HttpClient"
+    },
+    {
+      "id": "entry-imports-shared-before-federation",
+      "rule": "Federation entry files import only the federation runtime before initFederation()",
+      "origin": "factory layer 4 (found by the factory's smoke test and angular-lab's E2E)",
+      "file": "projects/shell/src/main.ts",
+      "append": "import { Badge } from '@sandbox/shared-ui';\nexport const provoked = Badge;",
+      "sensor": "npm run --silent lint",
+      "expect": "shell/src/main\\.ts[\\s\\S]*imported before federation exists"
     }
   ]
 }
